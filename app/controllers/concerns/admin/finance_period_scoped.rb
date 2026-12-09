@@ -15,7 +15,7 @@ module Admin
       @finance_unit = current_finance_unit
       year, month = params.values_at(:year, :month).map(&:to_i)
 
-      unless month.between?(1, 12)
+      unless month.between?(1, 12) && year.between?(2000, 2200)
         redirect_to admin_finance_transactions_path(finance_unit_id: @finance_unit.id), alert: "That month is not valid."
         return
       end

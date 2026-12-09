@@ -65,6 +65,16 @@ class FinancePeriodsWorkflowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "a month outside the years the app keeps is refused, not saved" do
+    sign_in(users(:one))
+
+    assert_no_difference -> { FinancePeriod.count } do
+      post admin_finance_period_closure_path("0000", 5, finance_unit_id: finance_units(:main).id)
+    end
+    assert_redirected_to admin_finance_transactions_path(finance_unit_id: finance_units(:main).id)
+    assert_equal "That month is not valid.", flash[:alert]
+  end
+
   test "read-only role cannot close or reopen a month" do
     sign_in(users(:three))
 

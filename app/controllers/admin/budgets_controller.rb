@@ -41,9 +41,13 @@ module Admin
 
     private
 
+    # A year outside the range is refused rather than read as this year, so
+    # a mistyped address can never change this year's budget.
     def set_year
-      year = params[:year].to_i
-      @year = year.between?(2000, 2200) ? year : Date.current.year
+      @year = params[:year].present? ? params[:year].to_i : Date.current.year
+      return if @year.between?(2000, 2200)
+
+      redirect_to admin_budget_path(Date.current.year, finance_unit_id: @finance_unit&.id), alert: "There is no budget for #{@year}."
     end
 
     def expense_categories

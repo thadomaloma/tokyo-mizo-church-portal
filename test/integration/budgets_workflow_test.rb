@@ -52,6 +52,16 @@ class BudgetsWorkflowTest < ActionDispatch::IntegrationTest
     assert_nil FinanceBudget.for(@unit, @year + 1)
   end
 
+  test "a budget for a year outside the app's range is refused, not saved as this year's" do
+    sign_in(users(:one))
+
+    patch admin_budget_path(1999), params: { finance_unit_id: @unit.id, amounts: { @expense_category.id => "777" } }
+
+    assert_redirected_to admin_budget_path(@year, finance_unit_id: @unit.id)
+    assert_equal "There is no budget for 1999.", flash[:alert]
+    assert_nil FinanceBudget.for(@unit, @year)
+  end
+
   test "clearing an amount removes that line" do
     sign_in(users(:one))
     budget = FinanceBudget.create!(finance_unit: @unit, year: @year)
