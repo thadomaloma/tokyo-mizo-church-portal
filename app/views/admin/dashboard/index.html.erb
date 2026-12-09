@@ -53,6 +53,8 @@
       </div>
     </section>
 
+    <%= render "year_end", checklist: @year_end if @year_end %>
+
     <% days_in_month = Date.current.end_of_month.day %>
     <section class="card rise" style="--i: 1" aria-labelledby="this-month">
       <div class="card-head">

@@ -1,0 +1,64 @@
+<%#
+  Year-end checklist on Home from December to February, for people who
+  manage the unit. Local: checklist (YearEndChecklist).
+%>
+<%
+  year = checklist.year
+  unit = checklist.finance_unit
+  open_months = checklist.open_months
+  step = lambda do |done|
+    tag.span(heroicon(done ? "check-circle" : "ellipsis-horizontal-circle", variant: :outline, options: { class: "h-5 w-5" }),
+             class: "mt-0.5 shrink-0 #{done ? "text-[var(--money-in)]" : "text-[var(--ink-muted)]"}", aria: { hidden: true })
+  end
+%>
+
+<section class="card card-pad rise" style="--i: 1" aria-labelledby="year-end-title" data-year-end>
+  <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+    <h2 id="year-end-title" class="card-title inline-flex items-center gap-2">
+      <span class="stat-icon tone-move" aria-hidden="true"><%= heroicon "flag", variant: :outline, options: { class: "h-4 w-4" } %></span>
+      Finishing <%= year %>
+    </h2>
+    <span class="text-[13px] text-[var(--ink-muted)]">Year-end checklist</span>
+  </div>
+
+  <ol class="mt-4 space-y-4">
+    <li class="flex gap-3">
+      <%= step.call(checklist.all_closed?) %>
+      <div class="min-w-0">
+        <p class="font-medium text-[var(--ink)]">Close every month</p>
+        <p class="text-sm text-[var(--ink-muted)]"><%= checklist.closed_count %> of 12 closed. A closed month can no longer be changed.</p>
+        <% if open_months.any? %>
+          <ul class="mt-2 flex flex-wrap gap-1.5" aria-label="Months still open">
+            <% open_months.each do |month| %>
+              <li><%= link_to month.strftime("%b"), admin_finance_period_path(month.year, month.month, finance_unit_id: unit.id),
+                      class: "chip chip-muted hover:bg-[var(--brand-bg)]", title: "#{month.strftime("%B %Y")} monthly report" %></li>
+            <% end %>
+          </ul>
+        <% end %>
+      </div>
+    </li>
+
+    <li class="flex gap-3">
+      <%= step.call(checklist.next_budget_planned?) %>
+      <div class="min-w-0">
+        <p class="font-medium text-[var(--ink)]">Plan the <%= year + 1 %> budget</p>
+        <% if checklist.next_budget_planned? %>
+          <%= link_to "View the #{year + 1} budget", admin_budget_path(year + 1, finance_unit_id: unit.id), class: "link text-sm" %>
+        <% else %>
+          <%= link_to "Start from the #{year} #{checklist.this_year_budgeted? ? "budget" : "spending"}",
+              edit_admin_budget_path(year + 1, finance_unit_id: unit.id, from: (checklist.this_year_budgeted? ? "budget" : "spending")),
+              class: "link text-sm" %>
+        <% end %>
+      </div>
+    </li>
+
+    <li class="flex gap-3">
+      <span class="mt-0.5 shrink-0 text-[var(--ink-muted)]" aria-hidden="true"><%= heroicon "document-arrow-down", variant: :outline, options: { class: "h-5 w-5" } %></span>
+      <div class="min-w-0">
+        <p class="font-medium text-[var(--ink)]">Yearly report for the meeting</p>
+        <%= link_to "Download the #{year} report (PDF)", admin_annual_report_path(year, finance_unit_id: unit.id, format: :pdf),
+            data: { turbo: false }, class: "link text-sm" %>
+      </div>
+    </li>
+  </ol>
+</section>

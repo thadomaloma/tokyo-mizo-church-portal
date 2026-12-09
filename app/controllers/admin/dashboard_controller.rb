@@ -10,6 +10,9 @@ module Admin
       @year_comparison = @finance_summary.year_comparison
       @budget_progress = BudgetProgress.new(@finance_unit, Date.current.year)
       @recent_transactions = @finance_unit.finance_transactions.includes(:finance_category, :finance_unit).latest.limit(6)
+      if (year = YearEndChecklist.season_year) && current_user.can_manage_finance_unit?(@finance_unit)
+        @year_end = YearEndChecklist.new(@finance_unit, year)
+      end
       load_monthly_giving_totals
     end
 
