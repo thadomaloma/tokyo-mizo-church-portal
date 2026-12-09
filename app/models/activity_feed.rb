@@ -1,5 +1,6 @@
 # The Activity page: who added, edited or deleted entries, closed or
-# reopened a month, or changed a budget, in the given finance units. Built
+# reopened a month, or changed, approved or unlocked a budget, in the given
+# finance units. Built
 # from the audit log, newest first. Many entries added together by one
 # person (an import, say) become one event, and so does each budget save.
 class ActivityFeed
@@ -49,6 +50,11 @@ class ActivityFeed
     budgets[audit.associated_id]
   end
 
+  # The budget an approval or unlock was about.
+  def approved_budget(audit)
+    budgets[audit.auditable_id]
+  end
+
   def budget_category_name(audit)
     finance_categories[budget_line_categories[audit.auditable_id]]&.name || "A category"
   end
@@ -66,6 +72,7 @@ class ActivityFeed
       .or(Audited::Audit.where(auditable_type: "FinancePeriod", auditable_id: FinancePeriod.where(finance_unit_id: unit_ids).select(:id)))
       .or(Audited::Audit.where(auditable_type: "FinanceBudgetLine", associated_type: "FinanceBudget",
                                associated_id: FinanceBudget.where(finance_unit_id: unit_ids).select(:id)))
+      .or(Audited::Audit.where(auditable_type: "FinanceBudget", auditable_id: FinanceBudget.where(finance_unit_id: unit_ids).select(:id)))
   end
 
   def filtered(scope)
@@ -75,7 +82,7 @@ class ActivityFeed
     when "edited" then scope.where(auditable_type: "FinanceTransaction", action: "update")
     when "deleted" then scope.where(auditable_type: "FinanceTransaction", action: "destroy")
     when "months" then scope.where(auditable_type: "FinancePeriod")
-    when "budgets" then scope.where(auditable_type: "FinanceBudgetLine")
+    when "budgets" then scope.where(auditable_type: %w[FinanceBudgetLine FinanceBudget])
     else scope
     end
   end
@@ -115,6 +122,7 @@ class ActivityFeed
     case audit.auditable_type
     when "FinancePeriod" then :month
     when "FinanceBudgetLine" then :budget
+    when "FinanceBudget" then :budget_status
     else { "create" => :added, "update" => :edited, "destroy" => :deleted }.fetch(audit.action)
     end
   end
@@ -123,6 +131,7 @@ class ActivityFeed
     case audit.auditable_type
     when "FinancePeriod" then finance_period(audit)&.finance_unit
     when "FinanceBudgetLine" then budget(audit)&.finance_unit
+    when "FinanceBudget" then approved_budget(audit)&.finance_unit
     else transaction(audit).finance_unit
     end
   end

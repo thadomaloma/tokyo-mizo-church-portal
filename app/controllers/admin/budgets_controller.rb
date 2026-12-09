@@ -4,6 +4,7 @@ module Admin
     before_action :set_finance_unit
     before_action :set_year
     before_action :require_budget_manager!, only: %i[edit update]
+    before_action :reject_approved_budget!, only: %i[edit update]
 
     def index
       redirect_to admin_budget_path(@year, finance_unit_id: params[:finance_unit_id].presence)
@@ -11,6 +12,15 @@ module Admin
 
     def show
       @progress = BudgetProgress.new(@finance_unit, @year)
+
+      respond_to do |format|
+        format.html
+        format.pdf do
+          send_data BudgetPdf.new(BudgetComparison.new(@finance_unit, @year)).render,
+                    filename: "tokyo_mizo_church_#{@finance_unit.slug}_budget_#{@year}.pdf",
+                    type: "application/pdf", disposition: "attachment"
+        end
+      end
     end
 
     # ?from=budget or ?from=actual fills the boxes from last year's plan or
@@ -72,6 +82,13 @@ module Admin
         thousands = amount / 1_000.0
         [ id, (income_ids.include?(id) ? thousands.floor : thousands.ceil) * 1_000 ]
       end
+    end
+
+    def reject_approved_budget!
+      return unless FinanceBudget.for(@finance_unit, @year)&.approved?
+
+      redirect_to admin_budget_path(@year, finance_unit_id: @finance_unit.id),
+                  alert: "The #{@year} budget is approved, so it is locked. Unlock it to make changes."
     end
 
     def require_budget_manager!

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_09_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
   create_table "audits", force: :cascade do |t|
     t.string "action"
     t.integer "associated_id"
@@ -45,10 +45,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_020000) do
   end
 
   create_table "finance_budgets", force: :cascade do |t|
+    t.integer "approved_by_id"
+    t.date "approved_on"
     t.datetime "created_at", null: false
     t.integer "finance_unit_id", null: false
     t.datetime "updated_at", null: false
     t.integer "year", null: false
+    t.index ["approved_by_id"], name: "index_finance_budgets_on_approved_by_id"
     t.index ["finance_unit_id", "year"], name: "index_finance_budgets_on_finance_unit_id_and_year", unique: true
     t.index ["finance_unit_id"], name: "index_finance_budgets_on_finance_unit_id"
   end
@@ -295,6 +298,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_09_020000) do
   add_foreign_key "finance_budget_lines", "finance_budgets"
   add_foreign_key "finance_budget_lines", "finance_categories"
   add_foreign_key "finance_budgets", "finance_units"
+  add_foreign_key "finance_budgets", "users", column: "approved_by_id"
   add_foreign_key "finance_categories", "finance_units"
   add_foreign_key "finance_periods", "finance_units"
   add_foreign_key "finance_periods", "users", column: "closed_by_id"

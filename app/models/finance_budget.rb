@@ -1,7 +1,11 @@
 # A finance unit's yearly spending plan: one planned amount per expense
 # category. Spending is always read live from FinanceTransaction.
 class FinanceBudget < ApplicationRecord
+  # Approving and unlocking show on the Activity page.
+  audited only: :approved_on, on: %i[update]
+
   belongs_to :finance_unit
+  belongs_to :approved_by, class_name: "User", optional: true
   has_many :lines, class_name: "FinanceBudgetLine", dependent: :destroy, inverse_of: :finance_budget
 
   validates :year, presence: true,
@@ -16,10 +20,29 @@ class FinanceBudget < ApplicationRecord
     lines.sum(&:amount)
   end
 
+  # Approved by the committee on `approved_on`: the plan is locked until it
+  # is unlocked again (back to a draft).
+  def approved?
+    approved_on.present?
+  end
+
+  def approve!(user, on: Date.current)
+    update!(approved_on: on, approved_by: user)
+  end
+
+  def unlock!
+    update!(approved_on: nil, approved_by: nil)
+  end
+
   # Replaces the plan with `amounts` ({ category_id => yen }). Categories
   # left blank drop out of the budget. Returns false (with errors) when an
   # amount is not a whole number or a line fails validation.
   def update_amounts(amounts, categories)
+    if approved?
+      errors.add(:base, "The #{year} budget is approved, so it is locked. Unlock it to make changes.")
+      return false
+    end
+
     if YenAmounts.invalid?(amounts)
       errors.add(:base, "Amounts must be whole numbers (yen).")
       return false

@@ -28,11 +28,20 @@ module ActivitiesHelper
     FinancePeriod.statuses.key(status).presence&.to_sym || status.to_s.to_sym
   end
 
+  # Whether a budget audit approved it (true) or unlocked it (false).
+  def activity_budget_approved?(audit)
+    Array(audit.audited_changes["approved_on"]).last.present?
+  end
+
   ICONS = { added: [ "plus", "tone-in" ], edited: [ "pencil-square", "tone-move" ], deleted: [ "trash", "tone-out" ],
             budget: [ "chart-pie", "tone-move" ] }.freeze
 
   def activity_icon(event, month_status: nil)
-    icon, tone = event.kind == :month ? [ (month_status == :closed ? "lock-closed" : "lock-open"), "tone-move" ] : ICONS.fetch(event.kind)
+    icon, tone = case event.kind
+    when :month then [ (month_status == :closed ? "lock-closed" : "lock-open"), "tone-move" ]
+    when :budget_status then activity_budget_approved?(event.audit) ? [ "lock-closed", "tone-in" ] : [ "lock-open", "tone-move" ]
+    else ICONS.fetch(event.kind)
+    end
     tag.span(heroicon(icon, variant: :outline, options: { class: "h-5 w-5" }), class: "row-icon #{tone}", aria: { hidden: true })
   end
 end

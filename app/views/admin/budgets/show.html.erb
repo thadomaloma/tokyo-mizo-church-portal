@@ -2,9 +2,17 @@
   status_labels = { on_track: "On track", watch: "Watch closely", over: "Over budget" }
   status_chips = { on_track: "chip-in", watch: "chip-warn", over: "chip-out" }
   bar_class = ->(line) { line.over? ? "bg-[var(--money-out)]" : (line.percent_used > 85 ? "bg-[var(--warn)]" : "bg-[var(--brand-soft)]") }
+  budget = @progress.budget
+  approved = budget&.approved?
   actions = capture do
     concat render("admin/shared/unit_switcher", url: admin_budget_path(@year))
-    if can_manage_finance?
+    if @progress.planned?
+      concat(link_to(admin_budget_path(@year, finance_unit_id: @finance_unit.id, format: :pdf), data: { turbo: false }, class: "btn btn-secondary") do
+        concat heroicon("document-arrow-down", variant: :outline, options: { class: "h-4 w-4" })
+        concat "Budget PDF"
+      end)
+    end
+    if can_manage_finance? && !approved
       concat link_to((@progress.planned? ? "Edit budget" : "Create budget"), edit_admin_budget_path(@year, finance_unit_id: @finance_unit.id), class: "btn btn-primary")
     end
   end
@@ -21,13 +29,55 @@
     <%= link_to admin_budget_path(@year - 1, finance_unit_id: @finance_unit.id), class: "btn btn-ghost" do %>
       <%= heroicon "chevron-left", variant: :outline, options: { class: "h-5 w-5" } %><%= @year - 1 %>
     <% end %>
-    <p class="font-display text-xl text-[var(--ink)]"><%= @year %></p>
+    <div class="flex items-center gap-2">
+      <p class="font-display text-xl text-[var(--ink)]"><%= @year %></p>
+      <% if @progress.planned? %>
+        <span class="chip <%= approved ? "chip-in" : "chip-warn" %>" data-budget-status><%= approved ? "Approved" : "Draft" %></span>
+      <% end %>
+    </div>
     <%= link_to admin_budget_path(@year + 1, finance_unit_id: @finance_unit.id), class: "btn btn-ghost" do %>
       <%= @year + 1 %><%= heroicon "chevron-right", variant: :outline, options: { class: "h-5 w-5" } %>
     <% end %>
   </nav>
 
   <% if @progress.planned? %>
+    <section class="card card-pad flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between" data-budget-approval>
+      <% if approved %>
+        <div class="flex items-start gap-3">
+          <span class="stat-icon tone-in mt-0.5" aria-hidden="true"><%= heroicon "lock-closed", variant: :outline, options: { class: "h-4 w-4" } %></span>
+          <div>
+            <p class="font-medium text-[var(--ink)]">Approved on <%= budget.approved_on.strftime("%-d %B %Y") %></p>
+            <p class="text-sm text-[var(--ink-muted)]">
+              <%= "Recorded by #{budget.approved_by.name}. " if budget.approved_by %>The budget is locked; unlock it to make changes.
+            </p>
+          </div>
+        </div>
+        <% if can_manage_finance? %>
+          <%= button_to "Unlock for changes", admin_budget_approval_path(@year, finance_unit_id: @finance_unit.id), method: :delete,
+              class: "btn btn-secondary btn-sm shrink-0",
+              form: { data: { turbo_confirm: "Unlock the #{@year} budget? It becomes a draft until it is approved again." } } %>
+        <% end %>
+      <% else %>
+        <div class="flex items-start gap-3">
+          <span class="stat-icon tone-move mt-0.5" aria-hidden="true"><%= heroicon "pencil-square", variant: :outline, options: { class: "h-4 w-4" } %></span>
+          <div>
+            <p class="font-medium text-[var(--ink)]">Draft</p>
+            <p class="text-sm text-[var(--ink-muted)]">When the committee has approved it, record the date here. The budget is then locked.</p>
+          </div>
+        </div>
+        <% if can_manage_finance? %>
+          <%= form_with url: admin_budget_approval_path(@year, finance_unit_id: @finance_unit.id), method: :post,
+              class: "flex shrink-0 flex-wrap items-end gap-2" do |form| %>
+            <div>
+              <%= form.label :approved_on, "Approved on", class: "field-label !mb-1 text-sm" %>
+              <%= form.date_field :approved_on, value: Date.current, max: Date.current, class: "input !min-h-9 !py-1.5" %>
+            </div>
+            <%= form.submit "Mark as approved", class: "btn btn-primary btn-sm" %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </section>
+
     <% net_label = ->(amount) { amount.negative? ? "Deficit" : "Surplus" } %>
     <section class="card overflow-hidden" aria-labelledby="budget-balance" data-budget-balance>
       <div class="card-head"><h2 id="budget-balance" class="card-title">Balance</h2></div>

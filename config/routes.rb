@@ -30,7 +30,9 @@ Rails.application.routes.draw do
     resources :activities, only: :index
     resources :offerings, only: %i[new create]
     resources :monthly_bills, only: %i[new create]
-    resources :budgets, param: :year, only: %i[index show edit update], constraints: { year: /\d{4}/ }
+    resources :budgets, param: :year, only: %i[index show edit update], constraints: { year: /\d{4}/ } do
+      resource :approval, only: %i[create destroy], module: :budgets
+    end
 
     resources :users, except: %i[index show]
     resources :finance_categories, only: :index

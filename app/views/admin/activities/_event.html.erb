@@ -20,6 +20,9 @@
         <%= month_status == :closed ? "closed" : "reopened" %> <span class="font-medium"><%= feed.finance_period(audit)&.label %></span>
       <% elsif event.kind == :budget %>
         changed the <span class="font-medium"><%= feed.budget(audit)&.year %> budget</span>
+      <% elsif event.kind == :budget_status %>
+        <%= activity_budget_approved?(audit) ? "approved" : "unlocked" %>
+        the <span class="font-medium"><%= feed.approved_budget(audit)&.year %> budget</span><%= " for changes" unless activity_budget_approved?(audit) %>
       <% end %>
       <% if show_unit && event.finance_unit %>
         <span class="chip chip-muted ml-1 !py-0 align-middle"><%= event.finance_unit.name %></span>
@@ -57,6 +60,8 @@
           <li class="wrap-anywhere"><span class="font-medium"><%= label %>:</span> <%= before %> → <%= after %></li>
         <% end %>
       </ul>
+    <% elsif event.kind == :budget_status && activity_budget_approved?(audit) %>
+      <p class="row-meta">Approved by the committee on <%= Array(audit.audited_changes["approved_on"]).last.to_date.strftime("%-d %B %Y") %></p>
     <% elsif event.kind == :budget %>
       <ul class="mt-1 space-y-0.5 text-sm text-[var(--ink-soft)]">
         <% event.audits.each do |line| %>
