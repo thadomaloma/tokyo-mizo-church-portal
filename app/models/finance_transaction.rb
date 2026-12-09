@@ -80,11 +80,15 @@ class FinanceTransaction < ApplicationRecord
   # out-of-order transaction_date values without colliding across years.
   # with_lock wraps the read-increment-write in a transaction; SQLite
   # serialises writers, so two vouchers can never get the same number.
+  # An expense whose date moves into another year takes that year's next
+  # number, so a voucher's year always matches its date; the number it
+  # leaves behind is never handed out again.
   def assign_voucher_number
-    return if voucher_number.present?
     return unless finance_unit
 
     year = transaction_date&.year || Date.current.year
+    return if voucher_number.present? && (voucher_year.nil? || voucher_year == year)
+
     sequence = find_or_create_voucher_sequence(year)
 
     sequence.with_lock do

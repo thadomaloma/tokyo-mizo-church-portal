@@ -158,6 +158,22 @@ class FinanceTransactionTest < ActiveSupport::TestCase
     assert_not_equal second.voucher_number, first.voucher_number
   end
 
+  test "an expense moved into another year gets that year's next voucher number" do
+    category = FinanceCategory.create!(name: "Year Move Expense", category_type: "expense")
+    year = Date.current.year
+    create_expense(category, 500, transaction_date: Date.new(year + 1, 1, 2))
+    moved = create_expense(category, 1_000, transaction_date: Date.new(year, 12, 28))
+    stays = create_expense(category, 2_000, transaction_date: Date.new(year, 12, 29))
+
+    moved.update!(transaction_date: Date.new(year + 1, 1, 3))
+    stays.update!(transaction_date: Date.new(year, 12, 30))
+
+    assert_equal "EXP-#{year + 1}-0002", moved.reload.expense_voucher_number
+    assert_equal "EXP-#{year}-0002", stays.reload.expense_voucher_number
+    # The number it leaves behind is never handed out again.
+    assert_equal 3, create_expense(category, 3_000, transaction_date: Date.new(year, 12, 31)).voucher_number
+  end
+
 
   test "a closed month locks its transactions" do
     category = finance_categories(:two)
