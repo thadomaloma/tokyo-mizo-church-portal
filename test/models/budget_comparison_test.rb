@@ -30,6 +30,16 @@ class BudgetComparisonTest < ActiveSupport::TestCase
     assert_equal [ @tithe.name ], names
   end
 
+  test "rows come by group with subtotals, and carry this year's note" do
+    FinanceBudget.for(@unit, 2031).lines.find_by!(finance_category: @rent).update!(note: "Children's room & hall: ¥30,000 × 12")
+    comparison = BudgetComparison.new(@unit, 2031)
+
+    group, rows, subtotals = comparison.grouped_rows("expense").first
+    assert_equal [ "Facilities", [ 360_000, 330_000, 360_000 ] ], [ group, subtotals ]
+    assert_equal "Children's room & hall: ¥30,000 × 12", rows.first.note
+    assert BudgetPdf.new(comparison).render.start_with?("%PDF")
+  end
+
   test "renders a PDF, approved or draft" do
     comparison = BudgetComparison.new(@unit, 2031)
     assert BudgetPdf.new(comparison).render.start_with?("%PDF")

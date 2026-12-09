@@ -34,10 +34,11 @@ class FinanceBudget < ApplicationRecord
     update!(approved_on: nil, approved_by: nil)
   end
 
-  # Replaces the plan with `amounts` ({ category_id => yen }). Categories
-  # left blank drop out of the budget. Returns false (with errors) when an
-  # amount is not a whole number or a line fails validation.
-  def update_amounts(amounts, categories)
+  # Replaces the plan with `amounts` ({ category_id => yen }) and their
+  # `notes` ({ category_id => "¥30,000 × 12" }). Categories left blank drop
+  # out of the budget. Returns false (with errors) when an amount is not a
+  # whole number or a line fails validation.
+  def update_amounts(amounts, categories, notes: {})
     if approved?
       errors.add(:base, "The #{year} budget is approved, so it is locked. Unlock it to make changes.")
       return false
@@ -55,7 +56,7 @@ class FinanceBudget < ApplicationRecord
         amount = amounts[category.id].to_i
 
         if amount.positive?
-          line.update!(amount: amount)
+          line.update!(amount: amount, note: notes[category.id])
         elsif line.persisted?
           line.destroy!
         end

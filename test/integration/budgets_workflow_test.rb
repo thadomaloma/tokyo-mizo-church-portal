@@ -62,6 +62,31 @@ class BudgetsWorkflowTest < ActionDispatch::IntegrationTest
     assert_nil FinanceBudget.for(@unit, @year)
   end
 
+  test "each line can carry a note, and the budget is laid out by group with subtotals" do
+    sign_in(users(:one))
+    FinanceCategory.install_system_catalog_for!(@unit)
+    rent = @unit.finance_categories.find_by!(code: "rent")
+    utilities = @unit.finance_categories.find_by!(code: "utilities")
+
+    get edit_admin_budget_path(@year, finance_unit_id: @unit.id)
+    assert_select "h3", text: "Facilities"
+    assert_select "input[name='notes[#{rent.id}]']"
+
+    patch admin_budget_path(@year), params: { finance_unit_id: @unit.id,
+                                              amounts: { rent.id => "360,000", utilities.id => "72000" },
+                                              notes: { rent.id => "  ¥30,000 × 12 months ", utilities.id => "" } }
+    lines = FinanceBudget.for(@unit, @year).lines.index_by(&:finance_category_id)
+    assert_equal [ "¥30,000 × 12 months", nil ], [ lines[rent.id].note, lines[utilities.id].note ]
+
+    follow_redirect!
+    assert_select "h3", text: "Facilities"
+    assert_includes page_text, "¥0 / ¥432,000"
+    assert_includes page_text, "¥30,000 × 12 months"
+
+    get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id, from: "budget")
+    assert_select "input[name='notes[#{rent.id}]'][value='¥30,000 × 12 months']"
+  end
+
   test "clearing an amount removes that line" do
     sign_in(users(:one))
     budget = FinanceBudget.create!(finance_unit: @unit, year: @year)

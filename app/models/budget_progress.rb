@@ -8,7 +8,7 @@
 # about expenses, as Home and the monthly report show them; the income_*
 # methods and the net figures cover the other side.
 class BudgetProgress
-  Line = Struct.new(:category, :planned, :spent, keyword_init: true) do
+  Line = Struct.new(:category, :planned, :spent, :note, keyword_init: true) do
     def remaining
       planned - spent
     end
@@ -43,6 +43,11 @@ class BudgetProgress
 
   def income_planned?
     income_lines.any?
+  end
+
+  # [[group, [lines]], ...] in the categories' group order.
+  def self.grouped(lines)
+    lines.chunk_while { |a, b| a.category.group == b.category.group }.map { |list| [ list.first.category.group, list ] }
   end
 
   def lines
@@ -121,8 +126,8 @@ class BudgetProgress
   def lines_for(type, actual)
     (budget&.lines || [])
       .select { |line| line.finance_category.category_type == type }
-      .sort_by { |line| [ line.finance_category.position, line.finance_category.name ] }
-      .map { |line| Line.new(category: line.finance_category, planned: line.amount, spent: actual.fetch(line.finance_category_id, 0)) }
+      .sort_by { |line| line.finance_category.sort_key }
+      .map { |line| Line.new(category: line.finance_category, planned: line.amount, spent: actual.fetch(line.finance_category_id, 0), note: line.note) }
   end
 
   def year_range

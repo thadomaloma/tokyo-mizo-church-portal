@@ -2,6 +2,12 @@
   status_labels = { on_track: "On track", watch: "Watch closely", over: "Over budget" }
   status_chips = { on_track: "chip-in", watch: "chip-warn", over: "chip-out" }
   bar_class = ->(line) { line.over? ? "bg-[var(--money-out)]" : (line.percent_used > 85 ? "bg-[var(--warn)]" : "bg-[var(--brand-soft)]") }
+  group_heading = lambda do |group, list|
+    tag.div(class: "flex items-baseline justify-between gap-3 border-b border-[var(--line)] bg-[var(--surface-sunken)] px-5 py-2 sm:px-6") do
+      safe_join([ tag.h3(group, class: "text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)]"),
+                  tag.span(class: "money text-[13px] text-[var(--ink-muted)]") { safe_join([ money(list.sum(&:spent)), " / ", money(list.sum(&:planned)) ]) } ])
+    end
+  end
   budget = @progress.budget
   approved = budget&.approved?
   actions = capture do
@@ -117,19 +123,23 @@
           <h2 id="budget-income" class="card-title">Income</h2>
           <span class="text-sm text-[var(--ink-muted)]"><%= @progress.percent_received %>% received · <%= @progress.year_elapsed_percent %>% of the year gone</span>
         </div>
-        <ul class="row-list">
-          <% @progress.income_lines.each_with_index do |line, index| %>
-            <li class="px-5 py-4 sm:px-6">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <p class="text-[15px] font-semibold text-[var(--ink)]"><%= line.category.name %></p>
-                <p class="money text-[15px] text-[var(--ink-muted)]">
-                  <span class="font-semibold money-in"><%= money(line.spent) %></span> / <%= money(line.planned) %>
-                </p>
-              </div>
-              <div class="bar mt-2"><span class="bg-[var(--money-in)]" style="width: <%= [ line.percent_used, 100 ].min %>%; --i: <%= index %>"></span></div>
-            </li>
-          <% end %>
-        </ul>
+        <% BudgetProgress.grouped(@progress.income_lines).each do |group, list| %>
+          <%= group_heading.call(group, list) %>
+          <ul class="row-list">
+            <% list.each_with_index do |line, index| %>
+              <li class="px-5 py-4 sm:px-6">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <p class="text-[15px] font-semibold text-[var(--ink)]"><%= line.category.name %></p>
+                  <p class="money text-[15px] text-[var(--ink-muted)]">
+                    <span class="font-semibold money-in"><%= money(line.spent) %></span> / <%= money(line.planned) %>
+                  </p>
+                </div>
+                <% if line.note %><p class="mt-0.5 text-sm text-[var(--ink-muted)]"><%= line.note %></p><% end %>
+                <div class="bar mt-2"><span class="bg-[var(--money-in)]" style="width: <%= [ line.percent_used, 100 ].min %>%; --i: <%= index %>"></span></div>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
       </section>
     <% end %>
   <% end %>
@@ -159,19 +169,23 @@
 
     <section class="card overflow-hidden">
       <div class="card-head"><h2 class="card-title">Expenses by category</h2></div>
-      <ul class="row-list">
-        <% @progress.lines.each do |line| %>
-          <li class="px-5 py-4 sm:px-6">
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <p class="text-[15px] font-semibold text-[var(--ink)]"><%= line.category.name %></p>
-              <p class="money text-[15px] text-[var(--ink-muted)]">
-                <span class="font-semibold <%= line.over? ? "money-out" : "text-[var(--ink)]" %>"><%= money(line.spent) %></span> / <%= money(line.planned) %>
-              </p>
-            </div>
-            <div class="bar mt-2"><span class="<%= bar_class.call(line) %>" style="width: <%= [ line.percent_used, 100 ].min %>%"></span></div>
-          </li>
-        <% end %>
-      </ul>
+      <% BudgetProgress.grouped(@progress.lines).each do |group, list| %>
+        <%= group_heading.call(group, list) %>
+        <ul class="row-list">
+          <% list.each do |line| %>
+            <li class="px-5 py-4 sm:px-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <p class="text-[15px] font-semibold text-[var(--ink)]"><%= line.category.name %></p>
+                <p class="money text-[15px] text-[var(--ink-muted)]">
+                  <span class="font-semibold <%= line.over? ? "money-out" : "text-[var(--ink)]" %>"><%= money(line.spent) %></span> / <%= money(line.planned) %>
+                </p>
+              </div>
+              <% if line.note %><p class="mt-0.5 text-sm text-[var(--ink-muted)]"><%= line.note %></p><% end %>
+              <div class="bar mt-2"><span class="<%= bar_class.call(line) %>" style="width: <%= [ line.percent_used, 100 ].min %>%"></span></div>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
 
       <% if @progress.unplanned_spending.positive? %>
         <p class="notice notice-warn !rounded-none"><%= money(@progress.unplanned_spending) %> was spent in categories without a budget.</p>

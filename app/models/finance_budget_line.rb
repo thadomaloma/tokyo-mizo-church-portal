@@ -6,6 +6,8 @@ class FinanceBudgetLine < ApplicationRecord
   belongs_to :finance_category
 
   validates :amount, numericality: { only_integer: true, greater_than: 0 }
+  validates :note, length: { maximum: 120 }
+  normalizes :note, with: ->(note) { note.squish.presence }
   validates :finance_category_id, uniqueness: { scope: :finance_budget_id }
   validate :category_is_budgetable_in_the_same_unit
 

@@ -1,7 +1,8 @@
 # The budget for the church's budget meeting (see BudgetComparison): the
-# balance, then income and expenses by category, each beside last year's
-# budget and what last year actually brought in or cost, and lines for the
-# treasurer and chairman to sign. A draft says so on the first page.
+# balance, then income and expenses by group and category, each beside last
+# year's budget and what last year actually brought in or cost, with each
+# line's note and a subtotal per group, and lines for the treasurer and
+# chairman to sign. A draft says so on the first page.
 class BudgetPdf
   include PdfStyle
 
@@ -86,11 +87,43 @@ class BudgetPdf
     ensure_space(pdf, 140)
     section_title(pdf, title)
     data = [ headings ]
-    comparison.public_send("#{type}_rows").each do |row|
-      data << [ clean(row.name), money(row.previous_budget), money(row.previous_actual), money(row.planned) ]
+    group_rows = []
+    subtotal_rows = []
+    comparison.grouped_rows(type).each do |group, rows, subtotals|
+      group_rows << data.size
+      data << [ group.upcase, "", "", "" ]
+      rows.each do |row|
+        data << [ category_cell(row), money(row.previous_budget), money(row.previous_actual), money(row.planned) ]
+      end
+      subtotal_rows << data.size
+      data << [ "#{group} subtotal", *subtotals.map { |amount| money(amount) } ]
     end
     data << [ "Total", *comparison.totals(type).map { |amount| money(amount) } ]
-    table(pdf, data)
+    table(pdf, data) do |t|
+      group_rows.each do |index|
+        t.row(index).size = 7
+        t.row(index).character_spacing = 0.8
+        t.row(index).text_color = MUTED
+        t.row(index).font_style = :medium
+        t.row(index).padding = [ 9, 6, 4, 0 ]
+      end
+      subtotal_rows.each do |index|
+        t.row(index).font_style = :medium
+        t.row(index).text_color = SOFT
+      end
+    end
+  end
+
+  # The category name, with its note beneath in small type.
+  def category_cell(row)
+    return clean(row.name) if row.note.blank?
+
+    { content: "#{markup(row.name)}\n<font size='7'><color rgb='#{MUTED}'>#{markup(row.note)}</color></font>", inline_format: true }
+  end
+
+  # Text for Prawn's inline formatting, which knows only &amp; &lt; &gt;.
+  def markup(text)
+    clean(text).gsub("&", "&amp;").gsub("<", "&lt;").gsub(">", "&gt;")
   end
 
   def draw_signatures(pdf)

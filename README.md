@@ -35,7 +35,15 @@ Version 2.2 · Built with Ruby on Rails 8 and SQLite · Developed by Maloma Thad
   flow and spending-pace charts, this year so far against the same days of
   last year, budget progress and recent activity.
 * Accounts: balance over time and each account's money in and out.
-* Yearly budget per expense category, with progress through the year.
+* Yearly budget with both sides: expected income and planned expenses, by
+  group and category, each line with an optional note. It shows whether the
+  year balances (planned and so far), can start from last year's budget or
+  actual figures, is a draft until the committee's approval is recorded
+  (which locks it), and downloads as a PDF for the meeting with last year's
+  budget and actual beside it.
+* Categories in groups. The Chairman and Secretary can add categories, move
+  them between groups, and hide ones the church does not use (their history
+  stays in every report).
 
 **Month end and reports**
 
@@ -102,7 +110,7 @@ Settings → About shows the version and when the running copy was updated.
 
 | Role | Access |
 | --- | --- |
-| **Chairman**, **Secretary** | Everything: all units, users, finance units, backups |
+| **Chairman**, **Secretary** | Everything: all units, users, finance units, categories, backups |
 | **Treasurer**, **Finance Secretary** | Per unit, as assigned in Settings → Finance units & access |
 
 Within a unit, a person is a **Treasurer** or **Finance Secretary** (can add,

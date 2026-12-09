@@ -36,13 +36,16 @@ module Admin
       when "actual" then rounded_actuals
       else @budget.lines.to_h { |line| [ line.finance_category_id, line.amount ] }
       end
+      @notes = (@filled_from == "budget" ? @last_year_notes : @budget.lines.to_h { |line| [ line.finance_category_id, line.note ] }).compact
     end
 
     def update
       @budget = FinanceBudget.find_or_initialize_by(finance_unit: @finance_unit, year: @year)
-      @amounts = YenAmounts.parse(params.fetch(:amounts, {}).permit(*budget_categories.map { |category| category.id.to_s }))
+      ids = budget_categories.map { |category| category.id.to_s }
+      @amounts = YenAmounts.parse(params.fetch(:amounts, {}).permit(*ids))
+      @notes = params.fetch(:notes, {}).permit(*ids).to_h.transform_keys(&:to_i)
 
-      if @budget.update_amounts(@amounts, budget_categories)
+      if @budget.update_amounts(@amounts, budget_categories, notes: @notes)
         redirect_to admin_budget_path(@year, finance_unit_id: @finance_unit.id), notice: "#{@year} budget saved."
       else
         load_form
@@ -78,8 +81,9 @@ module Admin
       @last_year_actual = @finance_unit.finance_transactions.without_opening_balances
                                        .where(transaction_date: Date.new(@year - 1).all_year)
                                        .group(:finance_category_id).sum(:amount)
-      @last_year_budget = FinanceBudget.for(@finance_unit, @year - 1)&.lines.to_a
-                                       .to_h { |line| [ line.finance_category_id, line.amount ] }
+      last_year_lines = FinanceBudget.for(@finance_unit, @year - 1)&.lines.to_a
+      @last_year_budget = last_year_lines.to_h { |line| [ line.finance_category_id, line.amount ] }
+      @last_year_notes = last_year_lines.to_h { |line| [ line.finance_category_id, line.note ] }
     end
 
     def rounded_actuals
