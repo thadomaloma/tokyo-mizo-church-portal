@@ -1,8 +1,13 @@
 # Where receipt files are kept: the R2 bucket when it is set up (as on
-# Railway), otherwise a folder on this computer (development and tests).
+# Railway), otherwise a folder on this computer: storage/ in development,
+# and in tests a folder under tmp/ that is emptied after every run.
 module ReceiptStorage
+  TEST_ROOT = Rails.root.join("tmp", "storage", "receipts-test")
+
   def self.current
-    R2Bucket.configured? ? R2Bucket.new : Disk.new(Rails.root.join("storage", Rails.env))
+    return R2Bucket.new if R2Bucket.configured?
+
+    Disk.new(Rails.env.test? ? TEST_ROOT : Rails.root.join("storage", Rails.env))
   end
 
   # Same put/get/delete as R2Bucket, on the local disk.

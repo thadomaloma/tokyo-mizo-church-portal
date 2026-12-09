@@ -12,8 +12,6 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     post user_session_path, params: { user: { email: users(:one).email, password: "password" } }
   end
 
-  teardown { Receipt.find_each { |receipt| Receipt.storage.delete(receipt.key) } }
-
   test "a receipt photo saved with a new expense can be viewed and is marked in the list" do
     post admin_finance_transactions_path, params: {
       finance_unit_id: @unit.id, receipts: [ upload(JPEG, "IMG_2041.JPG", "image/jpeg") ],

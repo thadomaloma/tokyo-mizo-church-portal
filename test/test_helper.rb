@@ -17,6 +17,10 @@ module ActiveSupport
   end
 end
 
+# Receipt files written by tests (ReceiptStorage::TEST_ROOT) go once the
+# whole run, parallel workers included, has finished.
+Minitest.after_run { FileUtils.rm_rf(ReceiptStorage::TEST_ROOT) }
+
 module ActionDispatch
   class IntegrationTest
     setup { ActionController::Base.cache_store.clear }
