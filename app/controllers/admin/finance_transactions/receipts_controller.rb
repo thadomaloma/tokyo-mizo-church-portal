@@ -10,14 +10,17 @@ module Admin
       def show
         receipt = @finance_transaction.receipts.find(params[:id])
         expires_in 1.hour, public: false
+        # Whatever is inside (a PDF's scripts, say) can't run as this site.
+        response.headers["Content-Security-Policy"] = "sandbox"
         send_data receipt.data, type: receipt.content_type, disposition: "inline", filename: receipt.filename
       end
 
       def create
         uploads = Array(params[:receipts]).select { |upload| upload.respond_to?(:original_filename) }
         problems = uploads.filter_map { |upload| Receipt.problem_with(upload) }
-        problems << "An entry can have up to #{Receipt::MAX_PER_ENTRY} receipts." if @finance_transaction.receipts.size + uploads.size > Receipt::MAX_PER_ENTRY
+        problems << Receipt.problem_for_entry(@finance_transaction, adding: uploads.size)
         problems << "Choose a photo or PDF first." if uploads.empty?
+        problems.compact!
 
         if problems.any?
           redirect_to back_path, alert: problems.to_sentence

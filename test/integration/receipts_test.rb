@@ -64,6 +64,45 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
     assert_raises(Errno::ENOENT) { Receipt.storage.get(receipt.key) }
   end
 
+  test "adding a receipt to a closed month says so, and stores nothing" do
+    entry = expense
+    FinancePeriod.create!(finance_unit: @unit, year: entry.transaction_date.year, month: entry.transaction_date.month, status: :closed)
+    stored = Dir.glob(Rails.root.join("storage/test/receipts/**/*.pdf")).size
+
+    post admin_finance_transaction_receipts_path(entry), params: { receipts: [ upload(PDF, "late.pdf", "application/pdf") ] }
+
+    assert_redirected_to edit_admin_finance_transaction_path(entry)
+    assert_match(/is closed, so receipts can't be added/, flash[:alert])
+    assert_equal 0, Receipt.count
+    assert_equal stored, Dir.glob(Rails.root.join("storage/test/receipts/**/*.pdf")).size
+  end
+
+  test "a receipt is sent so the browser can't run anything inside it" do
+    receipt = Receipt.attach!(expense, upload(PDF, "bill.pdf", "application/pdf"), uploaded_by: users(:one))
+
+    get admin_finance_transaction_receipt_path(receipt.finance_transaction, receipt)
+    assert_equal "sandbox", response.headers["Content-Security-Policy"]
+  end
+
+  test "if the receipt store is down, the entry is still saved and the problem is said" do
+    failing = Object.new
+    def failing.put(*) = raise(R2Bucket::UploadError, "R2 is down")
+    original = Receipt.method(:storage)
+    Receipt.define_singleton_method(:storage) { failing }
+
+    post admin_finance_transactions_path, params: {
+      finance_unit_id: @unit.id, receipts: [ upload(JPEG, "a.jpg", "image/jpeg") ],
+      finance_transaction: { transaction_type: "expense", finance_category_id: @category.id, amount: 900,
+                             transaction_date: Date.current, payment_location: "cash", description: "Saved anyway" }
+    }
+
+    assert @unit.finance_transactions.exists?(description: "Saved anyway")
+    assert_match(/receipt could not be uploaded/, flash[:alert])
+    assert_equal "receipt upload", AppError.sole.source
+  ensure
+    Receipt.define_singleton_method(:storage, original)
+  end
+
   test "someone without access to the unit can't see its receipts" do
     other_unit = FinanceUnit.create!(name: "Youth Fund", unit_type: "fund")
     category = FinanceCategory.create!(name: "Youth Expense", category_type: "expense", finance_unit: other_unit)

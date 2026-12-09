@@ -37,17 +37,30 @@ class Receipt < ApplicationRecord
     "#{upload.original_filename} is not a photo or PDF." unless kind_of(head_of(upload))
   end
 
-  # Stores the file and records it for the entry.
+  # Checks the receipt first (a closed month, say), then stores the file and
+  # records it, so a refused receipt never leaves a file behind.
   def self.attach!(finance_transaction, upload, uploaded_by:)
     problem = problem_with(upload)
     raise ArgumentError, problem if problem
 
     body = upload.read.b
     content_type, extension = kind_of(body)
-    key = "receipts/#{finance_transaction.finance_unit_id}/#{SecureRandom.uuid}#{extension}"
-    storage.put(key, body, content_type: content_type)
-    create!(finance_transaction: finance_transaction, uploaded_by: uploaded_by, key: key, content_type: content_type,
-            byte_size: body.bytesize, filename: File.basename(upload.original_filename.to_s).first(200).presence || "receipt#{extension}")
+    receipt = new(finance_transaction: finance_transaction, uploaded_by: uploaded_by, content_type: content_type, byte_size: body.bytesize,
+                  key: "receipts/#{finance_transaction.finance_unit_id}/#{SecureRandom.uuid}#{extension}",
+                  filename: File.basename(upload.original_filename.to_s).first(200).presence || "receipt#{extension}")
+    receipt.validate!
+    storage.put(receipt.key, body, content_type: content_type)
+    receipt.save!
+    receipt
+  end
+
+  # Why no receipt can be added to this entry now, or nil.
+  def self.problem_for_entry(finance_transaction, adding:)
+    if FinancePeriod.closed_on?(finance_transaction.finance_unit, finance_transaction.transaction_date)
+      "#{finance_transaction.transaction_date.strftime("%B %Y")} is closed, so receipts can't be added."
+    elsif finance_transaction.receipts.size + adding > MAX_PER_ENTRY
+      "An entry can have up to #{MAX_PER_ENTRY} receipts."
+    end
   end
 
   def self.kind_of(head)

@@ -51,8 +51,7 @@ module Admin
       @finance_transaction.recorded_by = current_user
 
       if receipts_acceptable? && @finance_transaction.save
-        attach_receipts
-        redirect_to admin_finance_transactions_path(finance_unit_id: @finance_unit.id), notice: "Transaction saved."
+        redirect_to admin_finance_transactions_path(finance_unit_id: @finance_unit.id), notice: "Transaction saved.", alert: attach_receipts
       else
         load_categories
         render :new, status: :unprocessable_entity
@@ -66,8 +65,7 @@ module Admin
     def update
       @finance_transaction.assign_attributes(finance_transaction_params)
       if receipts_acceptable? && @finance_transaction.save
-        attach_receipts
-        redirect_to admin_finance_transactions_path(finance_unit_id: @finance_unit.id), notice: "Transaction updated."
+        redirect_to admin_finance_transactions_path(finance_unit_id: @finance_unit.id), notice: "Transaction updated.", alert: attach_receipts
       else
         load_categories
         render :edit, status: :unprocessable_entity
@@ -101,8 +99,14 @@ module Admin
       problems.empty?
     end
 
+    # Stores the receipts once the entry is saved; returns a message when the
+    # receipt store could not take them (the entry itself is kept).
     def attach_receipts
       receipt_uploads.each { |upload| Receipt.attach!(@finance_transaction, upload, uploaded_by: current_user) }
+      nil
+    rescue StandardError => error
+      AppError.record(error, source: "receipt upload")
+      "The entry was saved, but a receipt could not be uploaded (#{error.message.first(80)}). Try adding it again from Edit."
     end
 
     def set_finance_transaction
