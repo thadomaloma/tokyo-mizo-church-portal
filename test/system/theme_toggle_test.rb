@@ -10,7 +10,8 @@ class ThemeToggleTest < ApplicationSystemTestCase
     click_button "Sign in"
     assert_text "Hello"
 
-    toggle = "[data-desktop-admin-header] [data-controller=theme]"
+    # The desktop and phone headers each have one; only one shows at a time.
+    toggle = "[data-controller=theme]"
     page.execute_script("document.documentElement.classList.remove('dark')")
     find(toggle).click
     assert_selector "html.dark"
