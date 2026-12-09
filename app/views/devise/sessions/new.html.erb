@@ -19,7 +19,7 @@
 
           <div>
             <%= f.label :password, "Password", class: "field-label" %>
-            <div class="flex items-center rounded-[0.625rem] border border-[var(--line-strong)] bg-white focus-within:border-[var(--brand-soft)] focus-within:outline focus-within:outline-[3px] focus-within:outline-[var(--focus)]" data-password-wrapper>
+            <div class="flex items-center rounded-[0.625rem] border border-[var(--line-strong)] bg-[var(--input-bg)] focus-within:border-[var(--brand-soft)] focus-within:outline focus-within:outline-[3px] focus-within:outline-[var(--focus)]" data-password-wrapper>
               <%= f.password_field :password, autocomplete: "current-password", data: { password_input: true },
                   class: "min-h-[2.75rem] min-w-0 flex-1 rounded-[0.625rem] border-0 bg-transparent px-3.5 text-[var(--ink)] focus:outline-none focus:ring-0" %>
               <button type="button" class="mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[var(--ink-muted)] hover:bg-[var(--app-bg)]"

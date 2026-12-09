@@ -9,10 +9,9 @@ import "Chart.bundle"
 // data-finance-chart-config-value = { type: "bar"|"line", labels: [...],
 //   series: [{ label, color, values, area, order, endLabel }], endLabels: true|false }
 // Lower `order` draws on top; `endLabel: false` skips a context series.
-const INK = "#191a2e"
-const MUTED = "#6b6d8a"
-const GRID = "#ededf5"
-const SURFACE = "#ffffff"
+// Series colours may be CSS variables ("var(--chart-income)"); they and the
+// ink, grid and surface colours are read from the current theme, and the
+// chart redraws when the theme changes.
 const FONT = "Inter, ui-sans-serif, system-ui, sans-serif"
 
 const yen = (value) => `¥${Math.round(value).toLocaleString("en-US")}`
@@ -23,6 +22,16 @@ const compactYen = (value) => {
   return `¥${value}`
 }
 
+const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+const resolveColor = (color) => color.replace(/^var\((--[\w-]+)\)$/, (_, name) => token(name))
+const themeColors = () => ({
+  ink: token("--ink"),
+  muted: token("--ink-muted"),
+  grid: token("--line"),
+  axis: token("--line-strong"),
+  surface: token("--surface")
+})
+
 const hexToRgba = (hex, alpha) => {
   const value = parseInt(hex.replace("#", ""), 16)
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
@@ -31,14 +40,14 @@ const hexToRgba = (hex, alpha) => {
 // Vertical hairline that follows the hovered X on line charts.
 const crosshair = {
   id: "financeCrosshair",
-  afterDatasetsDraw(chart) {
+  afterDatasetsDraw(chart, _args, options) {
     const active = chart.tooltip?.getActiveElements?.() || []
     if (chart.config.type !== "line" || active.length === 0) return
 
     const { ctx, chartArea } = chart
     const x = active[0].element.x
     ctx.save()
-    ctx.strokeStyle = "#c4c5d8"
+    ctx.strokeStyle = options.color
     ctx.lineWidth = 1
     ctx.beginPath()
     ctx.moveTo(x, chartArea.top)
@@ -57,7 +66,7 @@ const endLabels = {
     const { ctx } = chart
     ctx.save()
     ctx.font = `600 12px ${FONT}`
-    ctx.fillStyle = INK
+    ctx.fillStyle = options.ink
     ctx.textBaseline = "middle"
 
     chart.data.datasets.forEach((dataset, index) => {
@@ -76,7 +85,7 @@ const endLabels = {
       const x = roomRight ? point.x + 8 : Math.min(point.x - width / 2, chart.chartArea.right - width)
       const y = roomRight ? point.y : point.y - 14
       ctx.lineWidth = 4
-      ctx.strokeStyle = SURFACE
+      ctx.strokeStyle = options.halo
       ctx.strokeText(text, x, y)
       ctx.fillText(text, x, y)
     })
@@ -138,44 +147,58 @@ export default class extends Controller {
       this.chart = new window.Chart(this.canvasTarget, this.buildConfig())
     }, { threshold: 0.25 })
     this.observer.observe(this.element)
+
+    this.redraw = this.redraw.bind(this)
+    window.addEventListener("theme:change", this.redraw)
   }
 
   disconnect() {
+    window.removeEventListener("theme:change", this.redraw)
     this.observer?.disconnect()
     this.chart?.destroy()
   }
 
-  animation(isLine, labels) {
-    if (reducedMotion()) return false
+  // New theme colours, drawn at once: the entrance motion has been seen.
+  redraw() {
+    if (!this.chart) return
+
+    this.chart.destroy()
+    this.chart = new window.Chart(this.canvasTarget, this.buildConfig({ animate: false }))
+  }
+
+  animation(isLine, labels, animate) {
+    if (!animate || reducedMotion()) return false
     return isLine ? lineAnimation(labels.length) : barAnimation
   }
 
-  buildConfig() {
+  buildConfig({ animate = true } = {}) {
     const { type, labels, series, endLabels: showEndLabels } = this.configValue
     const isLine = type === "line"
+    const colors = themeColors()
 
     return {
       type,
       data: {
         labels,
-        datasets: series.map((item) => this.dataset(item, isLine))
+        datasets: series.map((item) => this.dataset({ ...item, color: resolveColor(item.color) }, isLine, colors))
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: this.animation(isLine, labels),
+        animation: this.animation(isLine, labels, animate),
         transitions: { active: { animation: { duration: 150 } } },
         layout: { padding: { right: showEndLabels ? 72 : 4, top: 8 } },
         interaction: { mode: "index", intersect: false },
         plugins: {
           legend: { display: false },
-          financeEndLabels: { enabled: Boolean(showEndLabels) },
+          financeEndLabels: { enabled: Boolean(showEndLabels), ink: colors.ink, halo: colors.surface },
+          financeCrosshair: { color: colors.axis },
           tooltip: {
-            backgroundColor: SURFACE,
-            borderColor: "#e7e7f1",
+            backgroundColor: colors.surface,
+            borderColor: colors.grid,
             borderWidth: 1,
-            titleColor: MUTED,
-            bodyColor: INK,
+            titleColor: colors.muted,
+            bodyColor: colors.ink,
             titleFont: { family: FONT, size: 12, weight: "500" },
             bodyFont: { family: FONT, size: 13, weight: "600" },
             padding: 12,
@@ -194,9 +217,9 @@ export default class extends Controller {
         scales: {
           x: {
             grid: { display: false },
-            border: { color: "#d3d4e4" },
+            border: { color: colors.axis },
             ticks: {
-              color: MUTED,
+              color: colors.muted,
               font: { family: FONT, size: 12 },
               maxRotation: 0,
               autoSkip: true,
@@ -205,9 +228,9 @@ export default class extends Controller {
           },
           y: {
             beginAtZero: true,
-            grid: { color: GRID, lineWidth: 1, drawTicks: false },
+            grid: { color: colors.grid, lineWidth: 1, drawTicks: false },
             border: { display: false },
-            ticks: { color: MUTED, font: { family: FONT, size: 12 }, padding: 8, maxTicksLimit: 5, callback: compactYen }
+            ticks: { color: colors.muted, font: { family: FONT, size: 12 }, padding: 8, maxTicksLimit: 5, callback: compactYen }
           }
         }
       },
@@ -215,7 +238,7 @@ export default class extends Controller {
     }
   }
 
-  dataset(item, isLine) {
+  dataset(item, isLine, colors) {
     if (isLine) {
       return {
         label: item.label,
@@ -233,7 +256,7 @@ export default class extends Controller {
         pointRadius: 0,
         pointHoverRadius: 5,
         pointHoverBorderWidth: 2,
-        pointHoverBorderColor: SURFACE,
+        pointHoverBorderColor: colors.surface,
         pointHoverBackgroundColor: item.color
       }
     }

@@ -30,6 +30,25 @@
   --money-out-bg: #fcecea;
   --warn: #a15c07;
   --warn-bg: #fdf3dc;
+  /* Brand colour for text on a surface (links on hover, kickers, notices). */
+  --brand-ink: #4338ca;
+  --input-bg: #ffffff;
+  --line-hover: #b9bad0;
+  --placeholder: #9b9cb5;
+  /* The chosen segment of a segmented control, raised off its track. */
+  --raised: #ffffff;
+  --money-out-bg-hover: #f8dcd8;
+  --notice-warn-ink: #7a4606;
+  --notice-ok-ink: #0b5c42;
+  --notice-error-ink: #8f2a1f;
+  --page-glow: rgb(99 102 241 / 0.11);
+  --page-glow-2: rgb(167 139 250 / 0.08);
+  /* Chart marks (ChartsHelper#chart_color), so charts follow the theme. */
+  --chart-income: #4f46e5;
+  --chart-expense: #ea7a2f;
+  --chart-context: #c4c5d8;
+  --chart-offering: #a5b4fc;
+  color-scheme: light;
   --background: oklch(0.975 0.008 240);
   --foreground: oklch(0.19 0.035 250);
   --card: oklch(1 0 0);
@@ -67,6 +86,52 @@
   --warning-foreground: hsl(0 0% 100%);
   --success: hsl(151 68% 40%);
   --success-foreground: hsl(0 0% 100%);
+}
+
+/* Dark theme: the same indigo family on a deep ink canvas. The theme toggle
+   (theme_controller.js) sets .dark on <html>; until someone picks, it follows
+   the device setting. Screens only, so printing always uses the light theme. */
+@media screen {
+  html.dark {
+    --app-bg: #0e0f1d;
+    --surface: #161729;
+    --surface-sunken: #1b1c31;
+    --tint: #22233a;
+    --ink: #ecedf7;
+    --ink-soft: #c3c5db;
+    --ink-muted: #9496b2;
+    --line: #282a42;
+    --line-strong: #393b59;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -12px rgb(0 0 0 / 0.65);
+    --brand: #4f46e5;
+    --brand-hover: #6366f1;
+    --brand-soft: #a5b4fc;
+    --brand-bg: rgb(129 140 248 / 0.14);
+    --brand-ink: #c7d2fe;
+    --focus: rgb(129 140 248 / 0.4);
+    --money-in: #34d399;
+    --money-in-bg: rgb(52 211 153 / 0.13);
+    --money-out: #f87171;
+    --money-out-bg: rgb(248 113 113 / 0.13);
+    --money-out-bg-hover: rgb(248 113 113 / 0.22);
+    --warn: #fbbf24;
+    --warn-bg: rgb(251 191 36 / 0.13);
+    --input-bg: #111224;
+    --line-hover: #4b4d70;
+    --placeholder: #6b6d8c;
+    --raised: #2c2d48;
+    --notice-warn-ink: #fcd34d;
+    --notice-ok-ink: #6ee7b7;
+    --notice-error-ink: #fca5a5;
+    --page-glow: rgb(99 102 241 / 0.16);
+    --page-glow-2: rgb(167 139 250 / 0.07);
+    --chart-income: #818cf8;
+    --chart-expense: #f59e4a;
+    --chart-context: #45476a;
+    --chart-offering: #c4b5fd;
+    color-scheme: dark;
+  }
 }
 
 .dark {
@@ -185,8 +250,8 @@
   .admin-content {
     min-width: 0;
     background:
-      radial-gradient(64rem 24rem at 35% -6rem, rgb(99 102 241 / 0.11), transparent 70%),
-      radial-gradient(40rem 20rem at 100% 0%, rgb(167 139 250 / 0.08), transparent 70%),
+      radial-gradient(64rem 24rem at 35% -6rem, var(--page-glow), transparent 70%),
+      radial-gradient(40rem 20rem at 100% 0%, var(--page-glow-2), transparent 70%),
       var(--app-bg);
   }
   .mobile-dock { padding-bottom: max(0.375rem, env(safe-area-inset-bottom)); }
@@ -204,7 +269,7 @@
 
   /* Page header */
   .page-head { display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.75rem; }
-  .page-head-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand); }
+  .page-head-kicker { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brand-ink); }
   .page-head-title { margin-top: 0.125rem; font-family: Newsreader, "Iowan Old Style", Georgia, serif; font-size: 2rem; line-height: 2.375rem; font-weight: 400; letter-spacing: -0.015em; color: var(--ink); }
   .page-head-text { margin-top: 0.375rem; max-width: 42rem; font-size: 0.9375rem; line-height: 1.5rem; color: var(--ink-muted); }
   .page-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
@@ -322,23 +387,23 @@
   .btn-secondary { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong), 0 1px 2px rgb(22 23 43 / 0.04); }
   .btn-secondary:hover { background: var(--surface-sunken); }
   .btn-ghost { color: var(--ink-soft); padding: 0 0.75rem; }
-  .btn-ghost:hover { background: var(--brand-bg); color: var(--brand); }
+  .btn-ghost:hover { background: var(--brand-bg); color: var(--brand-ink); }
   .btn-danger { background: var(--money-out-bg); color: var(--money-out); }
-  .btn-danger:hover { background: #f8dcd8; }
+  .btn-danger:hover { background: var(--money-out-bg-hover); }
   .btn-sm { min-height: 2.125rem; padding: 0 0.875rem; font-size: 0.875rem; }
   .btn-icon { width: 2.25rem; min-height: 2.25rem; padding: 0; }
   .btn:disabled { cursor: not-allowed; opacity: 0.45; }
 
   .link { font-weight: 500; color: var(--brand-soft); }
-  .link:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+  .link:hover { color: var(--brand-ink); text-decoration: underline; text-underline-offset: 3px; }
 
   /* Forms */
   .field-label { display: block; margin-bottom: 0.375rem; font-size: 0.875rem; font-weight: 500; color: var(--ink-soft); }
   .field-hint { margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.25rem; color: var(--ink-muted); }
-  .input { display: block; width: 100%; min-height: 2.75rem; border: 1px solid var(--line-strong); border-radius: 0.625rem; background: #fff; padding: 0.5625rem 0.875rem; color: var(--ink); transition: border-color 120ms, box-shadow 120ms; }
-  .input:hover { border-color: #b9bad0; }
+  .input { display: block; width: 100%; min-height: 2.75rem; border: 1px solid var(--line-strong); border-radius: 0.625rem; background: var(--input-bg); padding: 0.5625rem 0.875rem; color: var(--ink); transition: border-color 120ms, box-shadow 120ms; }
+  .input:hover { border-color: var(--line-hover); }
   .input:focus { border-color: var(--brand-soft); outline: none; box-shadow: 0 0 0 3px var(--focus); }
-  .input::placeholder { color: #9b9cb5; }
+  .input::placeholder { color: var(--placeholder); }
   .input-money { font-variant-numeric: tabular-nums; text-align: right; font-weight: 500; }
   /* Money boxes are typed, never nudged: no spinner arrows. */
   .input-money, .input-amount { -moz-appearance: textfield; appearance: textfield; }
@@ -350,7 +415,7 @@
   .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.25rem; border-radius: 999px; background: var(--tint); padding: 0.25rem; }
   .segmented > * { display: inline-flex; min-height: 2.5rem; align-items: center; justify-content: center; gap: 0.375rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 500; color: var(--ink-muted); transition: color 120ms; }
   .segmented > *:hover { color: var(--ink); }
-  .segmented > [aria-current="page"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgb(25 26 46 / 0.08), inset 0 0 0 1px var(--line); }
+  .segmented > [aria-current="page"] { background: var(--raised); color: var(--ink); box-shadow: 0 1px 2px rgb(25 26 46 / 0.08), inset 0 0 0 1px var(--line); }
 
   .chip { display: inline-flex; align-items: center; gap: 0.375rem; border-radius: 999px; padding: 0.1875rem 0.625rem; font-size: 0.8125rem; font-weight: 500; }
   .chip-muted { background: var(--tint); color: var(--ink-soft); }
@@ -368,10 +433,10 @@
   .bar-split > span:last-child { border-radius: 0 999px 999px 0; }
 
   .notice { border-radius: 0.625rem; padding: 0.75rem 1rem; font-size: 0.9375rem; }
-  .notice-info { background: var(--brand-bg); color: var(--brand); }
-  .notice-warn { background: var(--warn-bg); color: #7a4606; }
-  .notice-ok { background: var(--money-in-bg); color: #0b5c42; }
-  .notice-error { background: var(--money-out-bg); color: #8f2a1f; }
+  .notice-info { background: var(--brand-bg); color: var(--brand-ink); }
+  .notice-warn { background: var(--warn-bg); color: var(--notice-warn-ink); }
+  .notice-ok { background: var(--money-in-bg); color: var(--notice-ok-ink); }
+  .notice-error { background: var(--money-out-bg); color: var(--notice-error-ink); }
 
   /* Monthly treasurer statement */
   .statement { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
@@ -496,6 +561,14 @@
 @keyframes hero-drift { from { transform: translate3d(-6%, -4%, 0) rotate(0deg); } to { transform: translate3d(6%, 5%, 0) rotate(8deg); } }
 @keyframes hero-sheen { to { transform: translateX(100%); } }
 @keyframes live-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+/* Switching theme eases colours across for a moment (theme_controller.js). */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color 250ms ease, border-color 250ms ease, color 250ms ease, fill 250ms ease, stroke 250ms ease !important;
+}
 
 /* Motion is decoration only: people who ask for less get none of it. */
 @media (prefers-reduced-motion: reduce) {

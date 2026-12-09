@@ -90,7 +90,7 @@
       <%
         giving_total = @sawmapakhat_total.to_i + @weekly_offering_total.to_i
         tithe_share = giving_total.positive? ? (@sawmapakhat_total.to_i * 100.0 / giving_total).round : 0
-        giving_colors = { tithe: chart_color(:income), offering: "#a5b4fc" }
+        giving_colors = { tithe: chart_color(:income), offering: chart_color(:offering) }
       %>
       <section class="card card-pad lift rise lg:col-start-2 lg:row-start-1" style="--i: 2">
         <div class="flex items-center justify-between gap-3">

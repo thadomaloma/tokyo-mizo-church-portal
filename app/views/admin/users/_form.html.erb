@@ -74,7 +74,7 @@
     <div class="rounded-xl border border-[var(--line)] p-4">
       <div class="flex items-start gap-3">
         <%= form.check_box :active,
-            class: "mt-1 rounded border-[var(--line-strong)] text-[var(--brand)] focus:ring-[var(--brand)]" %>
+            class: "mt-1 rounded border-[var(--line-strong)] text-[var(--brand-ink)] focus:ring-[var(--brand)]" %>
 
         <div>
           <%= form.label :active,
@@ -109,14 +109,14 @@
               "Password",
               class: "field-label" %>
 
-          <div class="flex items-center rounded-xl border border-[var(--line-strong)] bg-white focus-within:border-[var(--brand-soft)] focus-within:outline focus-within:outline-[3px] focus-within:outline-[var(--focus)]" data-password-wrapper>
+          <div class="flex items-center rounded-xl border border-[var(--line-strong)] bg-[var(--input-bg)] focus-within:border-[var(--brand-soft)] focus-within:outline focus-within:outline-[3px] focus-within:outline-[var(--focus)]" data-password-wrapper>
             <%= form.password_field :password,
                 placeholder: user.persisted? ? "Leave empty to keep the current password" : "At least 12 characters",
                 data: { password_input: true },
-                class: "min-w-0 flex-1 rounded-xl border-0 bg-transparent px-4 py-3 text-[var(--ink)] placeholder-[#9b9cb5] focus:outline-none focus:ring-0" %>
+                class: "min-w-0 flex-1 rounded-xl border-0 bg-transparent px-4 py-3 text-[var(--ink)] placeholder-[var(--placeholder)] focus:outline-none focus:ring-0" %>
 
             <button type="button"
-                    class="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--brand)] hover:bg-[var(--brand-bg)]"
+                    class="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--brand-ink)] hover:bg-[var(--brand-bg)]"
                     data-password-toggle
                     aria-label="Show password"
                     title="Show password">
@@ -140,14 +140,14 @@
               "Confirm Password",
               class: "field-label" %>
 
-          <div class="flex items-center rounded-xl border border-[var(--line-strong)] bg-white focus-within:border-[var(--brand-soft)] focus-within:outline focus-within:outline-[3px] focus-within:outline-[var(--focus)]" data-password-wrapper>
+          <div class="flex items-center rounded-xl border border-[var(--line-strong)] bg-[var(--input-bg)] focus-within:border-[var(--brand-soft)] focus-within:outline focus-within:outline-[3px] focus-within:outline-[var(--focus)]" data-password-wrapper>
             <%= form.password_field :password_confirmation,
                 placeholder: "Type the password again",
                 data: { password_input: true },
-                class: "min-w-0 flex-1 rounded-xl border-0 bg-transparent px-4 py-3 text-[var(--ink)] placeholder-[#9b9cb5] focus:outline-none focus:ring-0" %>
+                class: "min-w-0 flex-1 rounded-xl border-0 bg-transparent px-4 py-3 text-[var(--ink)] placeholder-[var(--placeholder)] focus:outline-none focus:ring-0" %>
 
             <button type="button"
-                    class="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--brand)] hover:bg-[var(--brand-bg)]"
+                    class="mr-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--brand-ink)] hover:bg-[var(--brand-bg)]"
                     data-password-toggle
                     aria-label="Show password"
                     title="Show password">

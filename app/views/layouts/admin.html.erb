@@ -6,6 +6,7 @@
 
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%= render "layouts/theme" %>
 
     <%= render "layouts/pwa_head" %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
@@ -64,13 +65,19 @@
               <%= image_tag "tokyo_mizo_church_logo.png", alt: "", class: "h-8 w-8 rounded-full object-contain" %>
               <span class="font-display truncate text-[17px] text-[var(--ink)]">Tokyo Mizo Church</span>
             <% end %>
-            <%= render "admin/shared/user_menu", user: current_user %>
+            <div class="flex shrink-0 items-center gap-1">
+              <%= render "admin/shared/theme_toggle" %>
+              <%= render "admin/shared/user_menu", user: current_user %>
+            </div>
           </div>
         </header>
 
         <header data-desktop-admin-header class="hidden h-16 items-center justify-between border-b border-[var(--line)] px-8 lg:flex xl:px-10">
           <p class="text-sm text-[var(--ink-muted)]"><%= Date.current.strftime("%A, %-d %B %Y") %></p>
-          <%= render "admin/shared/user_menu", user: current_user %>
+          <div class="flex items-center gap-2">
+            <%= render "admin/shared/theme_toggle" %>
+            <%= render "admin/shared/user_menu", user: current_user %>
+          </div>
         </header>
 
         <main class="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">

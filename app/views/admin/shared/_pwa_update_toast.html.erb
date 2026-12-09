@@ -1,20 +1,20 @@
 <div data-controller="pwa-update" class="hidden fixed inset-x-4 bottom-24 z-[150] mx-auto max-w-sm lg:inset-x-auto lg:bottom-6 lg:right-6 lg:w-96" role="status">
-  <div class="premium-panel relative rounded-2xl border border-slate-200/80 p-3.5 shadow-[0_20px_60px_rgba(15,23,42,0.18)]">
+  <div class="relative rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3.5 shadow-[0_20px_60px_rgba(15,23,42,0.18)]">
     <button type="button"
             data-action="click->pwa-update#dismiss"
             aria-label="Dismiss update notice"
-            class="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300">
+            class="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full text-[var(--ink-muted)] transition hover:bg-[var(--tint)] hover:text-[var(--ink-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus)]">
       <%= heroicon "x-mark", variant: :outline, options: { class: "h-4 w-4" } %>
     </button>
 
     <div class="flex items-start gap-3 pr-7">
-      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-100">
+      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-bg)] text-[var(--brand-ink)] ring-1 ring-[var(--line)]">
         <%= heroicon "arrow-path", variant: :outline, options: { class: "h-4 w-4" } %>
       </div>
 
       <div class="min-w-0 flex-1">
-        <p class="text-sm font-semibold text-[var(--brand)]">Update Available</p>
-        <p class="mt-0.5 text-xs leading-4 text-slate-500">A new version of the app is ready.</p>
+        <p class="text-sm font-semibold text-[var(--brand-ink)]">Update Available</p>
+        <p class="mt-0.5 text-xs leading-4 text-[var(--ink-muted)]">A new version of the app is ready.</p>
       </div>
     </div>
 

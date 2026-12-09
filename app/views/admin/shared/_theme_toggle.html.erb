@@ -1,0 +1,7 @@
+<%# Light/dark switch (theme_controller.js): a moon in the light theme, a sun in the dark. %>
+<button type="button" class="btn btn-ghost btn-icon"
+        data-controller="theme" data-action="theme#toggle"
+        aria-label="Dark theme" aria-pressed="false" title="Switch to dark theme">
+  <%= heroicon "moon", variant: :outline, options: { class: "h-5 w-5 dark:hidden", "aria-hidden": true } %>
+  <%= heroicon "sun", variant: :outline, options: { class: "hidden h-5 w-5 dark:block", "aria-hidden": true } %>
+</button>
