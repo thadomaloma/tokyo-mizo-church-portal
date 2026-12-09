@@ -1,13 +1,26 @@
+<%
+  manage = current_user.super_admin?
+  actions = capture do
+    concat link_to("Transactions", admin_finance_transactions_path(finance_unit_id: @finance_unit.id), class: "btn btn-secondary")
+    if manage
+      concat(link_to(new_admin_finance_category_path(finance_unit_id: @finance_unit.id), class: "btn btn-primary") do
+        concat heroicon("plus", variant: :outline, options: { class: "h-4 w-4" })
+        concat "Add category"
+      end)
+    end
+  end
+%>
+
 <%= render "admin/shared/page_header",
     eyebrow: @finance_unit.name,
-    title: "Category Guide",
-    subtitle: "Categories you can use for income and expenses.",
-    actions: link_to("Transactions", admin_finance_transactions_path(finance_unit_id: @finance_unit.id), class: "btn btn-secondary") %>
+    title: "Categories",
+    subtitle: (manage ? "The categories used for income and expenses, by group. Add the ones your church needs, and hide the ones it doesn't." : "The categories used for income and expenses, by group."),
+    actions: actions %>
 
 <div class="grid gap-5 lg:grid-cols-2">
   <% [ [ "income", "Income", "tone-in", "arrow-trending-up" ], [ "expense", "Expenses", "tone-out", "arrow-trending-down" ] ].each do |type, title, tone, icon| %>
-    <% categories = @finance_categories.select { |category| category.category_type == type } %>
-    <section class="card overflow-hidden">
+    <% categories = @active.select { |category| category.category_type == type } %>
+    <section class="card overflow-hidden" data-category-type="<%= type %>">
       <div class="card-head justify-start">
         <span class="row-icon <%= tone %>" aria-hidden="true"><%= heroicon icon, variant: :outline, options: { class: "h-5 w-5" } %></span>
         <div>
@@ -15,11 +28,43 @@
           <p class="card-note"><%= pluralize(categories.size, "category") %></p>
         </div>
       </div>
-      <ul class="row-list">
-        <% categories.each do |category| %>
-          <li class="px-5 py-3 text-[15px] text-[var(--ink)] sm:px-6"><%= category.name %></li>
-        <% end %>
-      </ul>
+      <% FinanceCategory.grouped(categories).each do |group, list| %>
+        <h3 class="border-b border-[var(--line)] bg-[var(--surface-sunken)] px-5 py-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--ink-muted)] sm:px-6"><%= group %></h3>
+        <ul class="row-list">
+          <% list.each do |category| %>
+            <li class="flex items-center justify-between gap-3 px-5 py-3 text-[15px] text-[var(--ink)] sm:px-6">
+              <span class="min-w-0">
+                <%= category.name %>
+                <% unless category.system_defined? %><span class="chip chip-brand ml-1 !py-0 align-middle">Added</span><% end %>
+              </span>
+              <% if manage %>
+                <%= link_to "Edit", edit_admin_finance_category_path(category), class: "link shrink-0 text-sm", aria: { label: "Edit #{category.name}" } %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
     </section>
   <% end %>
 </div>
+
+<% if @archived.any? %>
+  <section class="card mt-5 overflow-hidden" data-hidden-categories>
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Hidden categories</h2>
+        <p class="card-note">Not offered for new entries. Their past entries still show in every report.</p>
+      </div>
+    </div>
+    <ul class="row-list">
+      <% @archived.sort_by(&:sort_key).each do |category| %>
+        <li class="flex items-center justify-between gap-3 px-5 py-3 text-[15px] text-[var(--ink-soft)] sm:px-6">
+          <span class="min-w-0"><%= category.name %> <span class="text-sm text-[var(--ink-muted)]">· <%= category.category_type.capitalize %></span></span>
+          <% if manage %>
+            <%= button_to "Show again", admin_finance_category_archive_path(category), method: :delete, class: "btn btn-secondary btn-sm shrink-0" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

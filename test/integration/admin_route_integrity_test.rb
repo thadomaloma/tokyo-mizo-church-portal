@@ -11,11 +11,11 @@ class AdminRouteIntegrityTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "fixed finance categories expose an index only" do
-    %i[post patch delete].each do |method|
-      assert_raises(ActionController::RoutingError) do
-        Rails.application.routes.recognize_path("/admin/finance_categories/1", method: method)
-      end
+  test "finance categories can be edited and deleted, but have no page of their own" do
+    assert_equal "update", Rails.application.routes.recognize_path("/admin/finance_categories/1", method: :patch)[:action]
+    assert_equal "destroy", Rails.application.routes.recognize_path("/admin/finance_categories/1", method: :delete)[:action]
+    assert_raises(ActionController::RoutingError) do
+      Rails.application.routes.recognize_path("/admin/finance_categories/1", method: :post)
     end
   end
 end

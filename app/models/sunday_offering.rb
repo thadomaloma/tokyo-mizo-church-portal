@@ -32,8 +32,8 @@ class SundayOffering
   end
 
   def categories
-    @categories ||= finance_unit.finance_categories.system_defined.income
-                                .where.not(code: "opening_balance").order(:position, :name)
+    @categories ||= finance_unit.finance_categories.active.income
+                                .where("code IS NULL OR code != ?", "opening_balance").order(:position, :name)
   end
 
   def total

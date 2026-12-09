@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
   create_table "audits", force: :cascade do |t|
     t.string "action"
     t.integer "associated_id"
@@ -38,6 +38,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
     t.datetime "created_at", null: false
     t.integer "finance_budget_id", null: false
     t.integer "finance_category_id", null: false
+    t.string "note"
     t.datetime "updated_at", null: false
     t.index ["finance_budget_id", "finance_category_id"], name: "index_finance_budget_lines_on_budget_and_category", unique: true
     t.index ["finance_budget_id"], name: "index_finance_budget_lines_on_finance_budget_id"
@@ -57,11 +58,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_090000) do
   end
 
   create_table "finance_categories", force: :cascade do |t|
+    t.datetime "archived_at"
     t.string "category_type"
     t.string "code"
     t.datetime "created_at", null: false
     t.string "description"
     t.bigint "finance_unit_id", null: false
+    t.string "group_name"
     t.string "name"
     t.integer "position", default: 0, null: false
     t.boolean "system_defined", default: false, null: false

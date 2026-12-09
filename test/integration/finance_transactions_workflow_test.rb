@@ -30,18 +30,17 @@ class FinanceTransactionsWorkflowTest < ActionDispatch::IntegrationTest
     assert_select "label", text: "Note"
   end
 
-  test "category guide is read only and does not show descriptions" do
+  test "the categories page lists categories without their descriptions" do
     sign_in(users(:one))
 
     get admin_finance_categories_path(finance_unit_id: finance_units(:main).id)
 
     assert_response :success
-    assert_select "h1", text: "Category Guide"
+    assert_select "h1", text: "Categories"
     assert_match(/Fixture Income/, response.body)
     assert_match(/Fixture Expense/, response.body)
     assert_no_match(/Fixed income category for tests/, response.body)
     assert_no_match(/Fixed expense category for tests/, response.body)
-    assert_no_match(/Add Category|Edit|Delete/, response.body)
   end
 
   test "creates an entry with an assigned fixed category" do
@@ -68,12 +67,41 @@ class FinanceTransactionsWorkflowTest < ActionDispatch::IntegrationTest
     assert_redirected_to admin_finance_transactions_path(finance_unit_id: finance_units(:main).id)
   end
 
-  test "rejects a legacy or arbitrary category id" do
+  test "rejects a hidden category or one from another unit" do
     sign_in(users(:one))
-    legacy_category = FinanceCategory.create!(
+    hidden_category = FinanceCategory.create!(
       name: "Freestyle Description",
       category_type: "expense",
-      finance_unit: finance_units(:main)
+      finance_unit: finance_units(:main),
+      archived_at: Time.current
+    )
+    other_unit = FinanceUnit.create!(name: "Youth Fund", unit_type: "fund")
+    other_category = FinanceCategory.create!(name: "Youth Expense", category_type: "expense", finance_unit: other_unit)
+
+    [ hidden_category, other_category ].each do |category|
+      assert_no_difference "FinanceTransaction.count" do
+        post admin_finance_transactions_path, params: {
+          finance_unit_id: finance_units(:main).id,
+          finance_transaction: {
+            transaction_type: "expense",
+            finance_category_id: category.id,
+            amount: 1_200,
+            transaction_date: Date.current,
+            payment_location: "cash"
+          }
+        }
+      end
+      assert_response :unprocessable_entity
+    end
+  end
+
+  test "rejects an arbitrary category id" do
+    sign_in(users(:one))
+    legacy_category = FinanceCategory.create!(
+      name: "Another Hidden",
+      category_type: "expense",
+      finance_unit: finance_units(:main),
+      archived_at: Time.current
     )
 
     assert_no_difference "FinanceTransaction.count" do

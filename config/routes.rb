@@ -35,7 +35,9 @@ Rails.application.routes.draw do
     end
 
     resources :users, except: %i[index show]
-    resources :finance_categories, only: :index
+    resources :finance_categories, except: :show do
+      resource :archive, only: %i[create destroy], module: :finance_categories
+    end
     resources :finance_transactions, except: :show do
       resource :voucher, only: :show, module: :finance_transactions
     end

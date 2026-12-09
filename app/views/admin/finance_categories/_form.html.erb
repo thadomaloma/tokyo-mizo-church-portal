@@ -1,0 +1,47 @@
+<%# Add or edit a category. Local: category. Fixed categories keep their name and type. %>
+<% fixed = category.system_defined? %>
+
+<%= form_with model: [ :admin, category ], url: (category.new_record? ? admin_finance_categories_path(finance_unit_id: @finance_unit.id) : admin_finance_category_path(category)),
+    class: "card max-w-xl" do |form| %>
+  <div class="card-pad space-y-5">
+    <%= render "admin/shared/form_errors", object: category %>
+
+    <div>
+      <%= form.label :name, "Name", class: "field-label" %>
+      <%= form.text_field :name, class: "input", required: true, maxlength: 60, disabled: fixed,
+          placeholder: "e.g. Christmas Programme (Krismas)" %>
+      <% if fixed %>
+        <p class="field-hint">This is one of the app's fixed categories, so its name stays the same. You can move it to another group or hide it.</p>
+      <% end %>
+    </div>
+
+    <% if category.new_record? %>
+      <fieldset>
+        <legend class="field-label">Type</legend>
+        <div class="segmented">
+          <% [ [ "income", "Income" ], [ "expense", "Expense" ] ].each do |value, label| %>
+            <label class="cursor-pointer has-[:checked]:bg-[var(--raised)] has-[:checked]:text-[var(--ink)] has-[:checked]:shadow-[0_1px_2px_rgb(25_26_46/0.08)]">
+              <%= form.radio_button :category_type, value, class: "sr-only" %><%= label %>
+            </label>
+          <% end %>
+        </div>
+      </fieldset>
+    <% else %>
+      <p class="text-sm text-[var(--ink-muted)]">Type: <span class="font-medium text-[var(--ink)]"><%= category.category_type.capitalize %></span></p>
+    <% end %>
+
+    <div>
+      <%= form.label :group_name, "Group", class: "field-label" %>
+      <% groups = category.new_record? ? FinanceCategory::GROUPS : FinanceCategory::GROUPS.slice(category.category_type) %>
+      <%= form.select :group_name,
+          grouped_options_for_select(groups.map { |type, names| [ type.capitalize, names ] }, category.group_name),
+          { include_blank: "No group (listed under Other)" }, class: "input" %>
+      <p class="field-hint">Budgets and the budget PDF add up each group.</p>
+    </div>
+  </div>
+
+  <div class="flex flex-col gap-3 border-t border-[var(--line)] p-5 sm:flex-row sm:px-6">
+    <%= form.submit (category.new_record? ? "Add category" : "Save"), class: "btn btn-primary" %>
+    <%= link_to "Cancel", admin_finance_categories_path(finance_unit_id: @finance_unit.id), class: "btn btn-secondary" %>
+  </div>
+<% end %>

@@ -43,7 +43,8 @@ module TokyoMizoChurchPortal
 
     # The `audited` gem YAML-serializes changed attribute values into
     # audited_changes; Psych's safe dump/load rejects any class not on this
-    # list, and FinanceTransaction has a `Date` column (transaction_date).
-    config.active_record.yaml_column_permitted_classes = [ Symbol, Date ]
+    # list. FinanceTransaction has a `Date` column (transaction_date) and
+    # FinanceCategory a time one (archived_at, when a category is hidden).
+    config.active_record.yaml_column_permitted_classes = [ Symbol, Date, Time, ActiveSupport::TimeWithZone, ActiveSupport::TimeZone ]
   end
 end

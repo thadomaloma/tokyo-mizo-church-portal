@@ -10,7 +10,8 @@ module Admin
       @type_filter = params[:transaction_type].presence_in(FinanceTransaction.transaction_types.keys)
       @category_filter = params[:category_id].presence
       @payment_location_filter = params[:payment_location].presence_in(FinanceTransaction::LOCATIONS)
-      @filter_categories = @finance_unit.finance_categories.system_defined.order(:category_type, :position, :name)
+      # Hidden categories stay in the filter: their entries are still listed.
+      @filter_categories = @finance_unit.finance_categories.order(:category_type, :position, :name)
 
       @pagy, @transactions = pagy(finance_ledger_transactions, limit: 15)
       return if redirect_past_last_page?(@pagy)
@@ -86,21 +87,27 @@ module Admin
     end
 
     def load_categories
-      @finance_categories =
-        @finance_unit.finance_categories.system_defined
-          .for_transaction_type(selected_transaction_type)
-          .order(:position, :name)
+      @finance_categories = FinanceCategory.grouped(
+        choosable_categories.for_transaction_type(selected_transaction_type)
+      ).flat_map(&:last)
     end
 
-    # Only this unit's fixed (system) categories can be chosen from the form;
+    # This unit's categories that are not hidden, plus the one an entry being
+    # edited already has (even if hidden since).
+    def choosable_categories
+      categories = @finance_unit.finance_categories
+      current_id = @finance_transaction&.persisted? ? @finance_transaction.finance_category_id_in_database : nil
+      categories.active.or(categories.where(id: current_id))
+    end
+
+    # Only a choosable category of this unit can be picked from the form;
     # anything else becomes nil and fails the model's category validation.
     def finance_transaction_params
       params.expect(finance_transaction: %i[transaction_type finance_category_id amount transaction_date
                                             payment_location transfer_to_location description]).tap do |attributes|
         next unless attributes.key?(:finance_category_id)
 
-        attributes[:finance_category_id] = @finance_unit.finance_categories.system_defined
-                                                        .find_by(id: attributes[:finance_category_id])&.id
+        attributes[:finance_category_id] = choosable_categories.find_by(id: attributes[:finance_category_id])&.id
       end
     end
 

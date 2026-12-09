@@ -61,10 +61,16 @@ module Admin
       redirect_to admin_budget_path(Date.current.year, finance_unit_id: @finance_unit&.id), alert: "There is no budget for #{@year}."
     end
 
-    # Income (expected giving, without opening balances) and expenses.
+    # Income (expected giving, without opening balances) and expenses, in
+    # their groups: the categories not hidden, plus any hidden since that
+    # this budget already plans for.
     def budget_categories
-      @budget_categories ||= @finance_unit.finance_categories.system_defined.order(:position, :name)
-                                          .select { |category| FinanceBudgetLine.budgetable?(category) }
+      @budget_categories ||= begin
+        categories = @finance_unit.finance_categories
+        planned_ids = FinanceBudget.for(@finance_unit, @year)&.lines&.pluck(:finance_category_id) || []
+        FinanceCategory.grouped(categories.active.or(categories.where(id: planned_ids))
+                                          .select { |category| FinanceBudgetLine.budgetable?(category) }).flat_map(&:last)
+      end
     end
 
     def load_form

@@ -1,0 +1,35 @@
+<%= render "admin/shared/page_header",
+    eyebrow: @finance_unit.name,
+    title: @category.name,
+    subtitle: "#{@category.category_type.capitalize} category#{" · hidden from new entries" if @category.archived?}" %>
+
+<div class="max-w-xl space-y-5">
+  <%= render "form", category: @category %>
+
+  <section class="card card-pad space-y-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="font-medium text-[var(--ink)]"><%= @category.archived? ? "Hidden" : "Hide this category" %></p>
+        <p class="text-sm text-[var(--ink-muted)]">
+          <%= @category.archived? ? "It is not offered for new entries." : "It stops being offered for new entries. Past entries and reports keep it." %>
+        </p>
+      </div>
+      <% if @category.archived? %>
+        <%= button_to "Show again", admin_finance_category_archive_path(@category), method: :delete, class: "btn btn-secondary btn-sm shrink-0" %>
+      <% elsif @category.code != "opening_balance" %>
+        <%= button_to "Hide", admin_finance_category_archive_path(@category), method: :post, class: "btn btn-secondary btn-sm shrink-0" %>
+      <% end %>
+    </div>
+
+    <% unless @category.system_defined? || @category.finance_transactions.exists? || @category.finance_budget_lines.exists? %>
+      <div class="flex flex-col gap-3 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="font-medium text-[var(--ink)]">Delete</p>
+          <p class="text-sm text-[var(--ink-muted)]">Nothing uses it yet, so it can be removed for good.</p>
+        </div>
+        <%= button_to "Delete category", admin_finance_category_path(@category), method: :delete, class: "btn btn-danger btn-sm shrink-0",
+            form: { data: { turbo_confirm: "Delete #{@category.name}?" } } %>
+      </div>
+    <% end %>
+  </section>
+</div>

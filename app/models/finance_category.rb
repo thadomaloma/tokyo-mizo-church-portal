@@ -34,6 +34,28 @@ class FinanceCategory < ApplicationRecord
 
   SYSTEM_DESCRIPTION = "System-defined finance category.".freeze
 
+  # Groups, in the order budgets and reports list them. A category without
+  # a group is listed last, under "Other".
+  GROUPS = {
+    "income" => [ "Giving", "Funds", "Other income" ],
+    "expense" => [ "Facilities", "Worship & Ministry", "Mission & Outreach", "Pastoral support", "Administration", "Projects" ]
+  }.freeze
+  UNGROUPED = "Other".freeze
+
+  # The group each fixed category starts in (the Chairman or Secretary can
+  # move it).
+  SYSTEM_GROUPS = {
+    "Giving" => %w[tithe offering special_offering thanksgiving_offering],
+    "Funds" => %w[mission_fund building_fund],
+    "Other income" => %w[member_contribution donation fundraising other_income opening_balance],
+    "Facilities" => %w[rent utilities maintenance_repair equipment_supplies],
+    "Worship & Ministry" => %w[ministry_program children_ministry youth_ministry women_ministry guest_speaker fellowship_events food_refreshments],
+    "Mission & Outreach" => %w[mission_evangelism charity_relief],
+    "Pastoral support" => %w[pastoral_support],
+    "Administration" => %w[transport printing_stationery bank_fees other_expense],
+    "Projects" => %w[fund_project]
+  }.flat_map { |group, codes| codes.map { |code| [ code, group ] } }.to_h.freeze
+
   audited
 
   enum :category_type, { income: "income", expense: "expense" }, validate: true
@@ -46,6 +68,9 @@ class FinanceCategory < ApplicationRecord
   validates :name, uniqueness: { scope: %i[finance_unit_id category_type], case_sensitive: false }
   validates :code, :description, presence: true, if: :system_defined?
   validates :code, uniqueness: { scope: %i[finance_unit_id category_type] }, allow_nil: true
+  validates :name, length: { maximum: 60 }
+  validate :group_matches_type
+  validate :opening_balance_stays_visible
   validate :category_type_cannot_change_when_used, on: :update
   validate :finance_unit_cannot_change_when_used, on: :update
   validate :system_definition_cannot_change, on: :update
@@ -54,6 +79,9 @@ class FinanceCategory < ApplicationRecord
   before_destroy :prevent_system_category_removal
 
   scope :system_defined, -> { where(system_defined: true) }
+  # Categories offered for new entries: everything not hidden (archived).
+  scope :active, -> { where(archived_at: nil) }
+  scope :archived, -> { where.not(archived_at: nil) }
   scope :for_transaction_type, ->(transaction_type) {
     normalized_type = transaction_type.to_s
 
@@ -77,11 +105,13 @@ class FinanceCategory < ApplicationRecord
         system_defined: true,
         position: position
       )
+      category.group_name ||= SYSTEM_GROUPS[entry.fetch(:code)]
       if category.persisted? && category.system_defined?
         category.update_columns(
           name: entry.fetch(:name),
           description: SYSTEM_DESCRIPTION,
           position: position,
+          group_name: category.group_name,
           updated_at: Time.current
         )
       else
@@ -92,6 +122,34 @@ class FinanceCategory < ApplicationRecord
 
   def option_label
     name
+  end
+
+  def group
+    group_name.presence || UNGROUPED
+  end
+
+  def archived?
+    archived_at.present?
+  end
+
+  # Hidden from new entries; its history stays in every report.
+  def archive!
+    update!(archived_at: Time.current)
+  end
+
+  def restore!
+    update!(archived_at: nil)
+  end
+
+  # Sorts categories by their group's place in GROUPS, then their own.
+  def sort_key
+    groups = GROUPS.fetch(category_type, [])
+    [ groups.index(group) || groups.size, position, name.to_s.downcase ]
+  end
+
+  # [[group, [categories]], ...] in GROUPS order, "Other" last.
+  def self.grouped(categories)
+    categories.sort_by(&:sort_key).chunk_while { |a, b| a.group == b.group }.map { |list| [ list.first.group, list ] }
   end
 
   private
@@ -121,6 +179,17 @@ class FinanceCategory < ApplicationRecord
                   will_save_change_to_finance_unit_id?
 
     errors.add(:base, "System finance categories cannot be edited")
+  end
+
+  def group_matches_type
+    return if group_name.blank? || category_type.blank?
+    return if group_name.in?(GROUPS.fetch(category_type, []))
+
+    errors.add(:group_name, "is not a group for #{category_type} categories")
+  end
+
+  def opening_balance_stays_visible
+    errors.add(:base, "Opening Balance can't be hidden") if code == "opening_balance" && archived?
   end
 
   def prevent_system_category_removal
