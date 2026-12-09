@@ -13,25 +13,26 @@ module Admin
       @progress = BudgetProgress.new(@finance_unit, @year)
     end
 
-    # ?from=budget or ?from=spending fills the boxes from last year's plan or
-    # what was actually spent (rounded up to the next ¥1,000). Nothing is
-    # saved until the form is submitted.
+    # ?from=budget or ?from=actual fills the boxes from last year's plan or
+    # what was actually received and spent (income rounded down, expenses
+    # rounded up, to ¥1,000, so the plan stays on the careful side). Nothing
+    # is saved until the form is submitted.
     def edit
       @budget = FinanceBudget.includes(:lines).find_or_initialize_by(finance_unit: @finance_unit, year: @year)
       load_form
-      @filled_from = params[:from].presence_in(%w[budget spending])
+      @filled_from = { "spending" => "actual" }.fetch(params[:from].to_s, params[:from].presence_in(%w[budget actual]))
       @amounts = case @filled_from
       when "budget" then @last_year_budget
-      when "spending" then @last_year_spent.transform_values { |amount| (amount / 1_000.0).ceil * 1_000 }
+      when "actual" then rounded_actuals
       else @budget.lines.to_h { |line| [ line.finance_category_id, line.amount ] }
       end
     end
 
     def update
       @budget = FinanceBudget.find_or_initialize_by(finance_unit: @finance_unit, year: @year)
-      @amounts = YenAmounts.parse(params.fetch(:amounts, {}).permit(*expense_categories.map { |category| category.id.to_s }))
+      @amounts = YenAmounts.parse(params.fetch(:amounts, {}).permit(*budget_categories.map { |category| category.id.to_s }))
 
-      if @budget.update_amounts(@amounts, expense_categories)
+      if @budget.update_amounts(@amounts, budget_categories)
         redirect_to admin_budget_path(@year, finance_unit_id: @finance_unit.id), notice: "#{@year} budget saved."
       else
         load_form
@@ -50,17 +51,27 @@ module Admin
       redirect_to admin_budget_path(Date.current.year, finance_unit_id: @finance_unit&.id), alert: "There is no budget for #{@year}."
     end
 
-    def expense_categories
-      @expense_categories ||= @finance_unit.finance_categories.system_defined.expense.order(:position, :name)
+    # Income (expected giving, without opening balances) and expenses.
+    def budget_categories
+      @budget_categories ||= @finance_unit.finance_categories.system_defined.order(:position, :name)
+                                          .select { |category| FinanceBudgetLine.budgetable?(category) }
     end
 
     def load_form
-      @categories = expense_categories
-      @last_year_spent = @finance_unit.finance_transactions.expense
-                                             .where(transaction_date: Date.new(@year - 1).all_year)
-                                             .group(:finance_category_id).sum(:amount)
+      @income_categories, @expense_categories = budget_categories.partition(&:income?)
+      @last_year_actual = @finance_unit.finance_transactions.without_opening_balances
+                                       .where(transaction_date: Date.new(@year - 1).all_year)
+                                       .group(:finance_category_id).sum(:amount)
       @last_year_budget = FinanceBudget.for(@finance_unit, @year - 1)&.lines.to_a
                                        .to_h { |line| [ line.finance_category_id, line.amount ] }
+    end
+
+    def rounded_actuals
+      income_ids = @income_categories.map(&:id)
+      @last_year_actual.to_h do |id, amount|
+        thousands = amount / 1_000.0
+        [ id, (income_ids.include?(id) ? thousands.floor : thousands.ceil) * 1_000 ]
+      end
     end
 
     def require_budget_manager!

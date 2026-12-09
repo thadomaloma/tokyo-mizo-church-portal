@@ -51,9 +51,11 @@ class AnnualReport
   def income_lines = lines("income")
   def expense_lines = lines("expense")
 
-  def budget_total
-    budget&.lines&.sum(&:amount).to_i
-  end
+  # Planned expenses for the year (the expense side of the budget).
+  def budget_total = planned_for("expense").values.sum
+
+  # Expected income for the year (the income side of the budget).
+  def income_budget_total = planned_for("income").values.sum
 
   # [month label, income, expense, net, balance at the end of the month]
   def monthly_rows
@@ -91,18 +93,24 @@ class AnnualReport
   end
 
   def budget
-    @budget ||= FinanceBudget.includes(:lines).for(finance_unit, year)
+    @budget ||= FinanceBudget.includes(lines: :finance_category).for(finance_unit, year)
   end
 
   def lines(type)
     now = category_totals(received(range).where(transaction_type: type))
     before = category_totals(received(previous_range).where(transaction_type: type))
-    planned = type == "expense" && budget ? budget.lines.to_h { |line| [ line.finance_category_id, line.amount ] } : {}
+    planned = planned_for(type)
     names = FinanceCategory.where(id: now.keys | before.keys | planned.keys).pluck(:id, :name).to_h
 
     (now.keys | before.keys | planned.keys).map do |id|
       Line.new(name: names.fetch(id, "No category"), amount: now.fetch(id, 0), previous: before.fetch(id, 0), budget: planned[id])
     end.sort_by { |line| [ -line.amount, -line.previous, line.name ] }
+  end
+
+  # { category_id => planned amount } for one side of the budget.
+  def planned_for(type)
+    (budget&.lines || []).select { |line| line.finance_category.category_type == type }
+                         .to_h { |line| [ line.finance_category_id, line.amount ] }
   end
 
   def category_totals(scope)

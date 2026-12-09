@@ -95,7 +95,7 @@
         </dl>
       </section>
 
-      <% if @budget_progress.planned? %>
+      <% if @budget_progress.expenses_planned? %>
         <section class="card card-pad">
           <h2 class="card-title"><%= period.year %> Budget</h2>
           <p class="mt-2 text-[15px] text-[var(--ink-soft)]"><span class="figure-lg !text-2xl text-[var(--ink)]"><%= @budget_progress.percent_used %>%</span> used</p>

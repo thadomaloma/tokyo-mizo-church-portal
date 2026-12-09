@@ -45,8 +45,8 @@
         <% if checklist.next_budget_planned? %>
           <%= link_to "View the #{year + 1} budget", admin_budget_path(year + 1, finance_unit_id: unit.id), class: "link text-sm" %>
         <% else %>
-          <%= link_to "Start from the #{year} #{checklist.this_year_budgeted? ? "budget" : "spending"}",
-              edit_admin_budget_path(year + 1, finance_unit_id: unit.id, from: (checklist.this_year_budgeted? ? "budget" : "spending")),
+          <%= link_to "Start from the #{year} #{checklist.this_year_budgeted? ? "budget" : "actual"}",
+              edit_admin_budget_path(year + 1, finance_unit_id: unit.id, from: (checklist.this_year_budgeted? ? "budget" : "actual")),
               class: "link text-sm" %>
         <% end %>
       </div>

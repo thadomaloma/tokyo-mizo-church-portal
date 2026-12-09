@@ -29,7 +29,7 @@ class BudgetsWorkflowTest < ActionDispatch::IntegrationTest
     assert_select "li", text: /Fixture Expense/
   end
 
-  test "next year's budget can start from this year's budget or spending without saving" do
+  test "next year's budget can start from this year's budget or actual figures without saving" do
     sign_in(users(:one))
     budget = FinanceBudget.create!(finance_unit: @unit, year: @year)
     budget.lines.create!(finance_category: @expense_category, amount: 50_000)
@@ -39,14 +39,14 @@ class BudgetsWorkflowTest < ActionDispatch::IntegrationTest
 
     get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id)
     assert_select "a", text: "#{@year} budget"
-    assert_select "a", text: "#{@year} spending"
+    assert_select "a", text: "#{@year} actual"
     assert_select "#{field}:not([value])"
 
     get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id, from: "budget")
     assert_select "#{field}[value='50000']"
     assert_includes page_text, "nothing is saved until you press Save budget"
 
-    get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id, from: "spending")
+    get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id, from: "actual")
     assert_select "#{field}[value='#{(spent / 1_000.0).ceil * 1_000}']"
 
     assert_nil FinanceBudget.for(@unit, @year + 1)
@@ -81,11 +81,35 @@ class BudgetsWorkflowTest < ActionDispatch::IntegrationTest
     assert_nil FinanceBudget.for(@unit, @year)
   end
 
-  test "income categories cannot be budgeted" do
+  test "income can be budgeted as expected giving, but opening balances cannot" do
     budget = FinanceBudget.create!(finance_unit: @unit, year: @year)
-    line = budget.lines.new(finance_category: finance_categories(:one), amount: 1_000)
+    assert budget.lines.new(finance_category: finance_categories(:one), amount: 1_000).valid?
 
-    assert_not line.valid?
+    opening = FinanceCategory.create!(finance_unit: @unit, name: "Opening Balance", code: "opening_balance", category_type: "income")
+    assert_not budget.lines.new(finance_category: opening, amount: 1_000).valid?
+  end
+
+  test "a budget with income shows whether it balances, planned and so far" do
+    sign_in(users(:one))
+    income_category = finance_categories(:one)
+    income_category.update_columns(system_defined: true, code: "offering", description: FinanceCategory::SYSTEM_DESCRIPTION)
+    @expense_category.update_columns(system_defined: true, code: "rent", description: FinanceCategory::SYSTEM_DESCRIPTION)
+
+    get edit_admin_budget_path(@year, finance_unit_id: @unit.id)
+    assert_select "h2", text: "Income (expected)"
+    assert_select "h2", text: "Expenses (planned)"
+    assert_select "input[name='amounts[#{income_category.id}]'][data-budget-totals-target=income]"
+
+    patch admin_budget_path(@year), params: { finance_unit_id: @unit.id,
+                                              amounts: { income_category.id => "100,000", @expense_category.id => "120,000" } }
+    progress = BudgetProgress.new(@unit, @year)
+    assert_equal 100_000, progress.income_planned_total
+    assert_equal 120_000, progress.planned_total
+    assert_equal(-20_000, progress.planned_net)
+
+    follow_redirect!
+    assert_select "[data-budget-balance]", text: /Planned for #{@year}.*¥100,000.*¥120,000.*Deficit ¥20,000.*So far/m
+    assert_select "[data-budget-income]", text: /Income/
   end
 
   test "budget progress reports over-budget and unplanned spending" do

@@ -36,7 +36,19 @@ class AnnualReportTest < ActiveSupport::TestCase
     assert_equal 3, report.monthly_rows.size
   end
 
+  test "expected income is budgeted apart from planned expenses" do
+    tithe = category("income", "tithe")
+    rent = category("expense", "rent")
+    FinanceBudget.for(@unit, 2026).update_amounts({ tithe.id => 2_000, rent.id => 800 }, [ tithe, rent ])
+    report = AnnualReport.new(@unit, 2026, today: Date.new(2026, 3, 15))
+
+    assert_equal [ 2_000, 800 ], [ report.income_budget_total, report.budget_total ]
+    assert_equal [ 2_000, 25 ], report.income_lines.find { |line| line.name.start_with?("Tithe") }.then { |line| [ line.budget, line.budget_used ] }
+  end
+
   test "renders a PDF" do
+    tithe = category("income", "tithe")
+    FinanceBudget.for(@unit, 2026).update_amounts({ tithe.id => 2_000, category("expense", "rent").id => 800 }, [ tithe, category("expense", "rent") ])
     pdf = AnnualReportPdf.new(AnnualReport.new(@unit, 2026, today: Date.new(2026, 3, 15))).render
 
     assert pdf.start_with?("%PDF")

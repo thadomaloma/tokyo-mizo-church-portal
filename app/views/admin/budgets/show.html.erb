@@ -13,7 +13,7 @@
 <%= render "admin/shared/page_header",
     eyebrow: @finance_unit.name,
     title: "Budget",
-    subtitle: "Your yearly spending plan for each category, and how much is used.",
+    subtitle: "The income expected and the spending planned for the year, and how the year is going.",
     actions: actions %>
 
 <div class="space-y-5">
@@ -28,6 +28,63 @@
   </nav>
 
   <% if @progress.planned? %>
+    <% net_label = ->(amount) { amount.negative? ? "Deficit" : "Surplus" } %>
+    <section class="card overflow-hidden" aria-labelledby="budget-balance" data-budget-balance>
+      <div class="card-head"><h2 id="budget-balance" class="card-title">Balance</h2></div>
+      <div class="overflow-x-auto">
+        <table class="ledger">
+          <thead>
+            <tr><th></th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Surplus / deficit</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="font-medium text-[var(--ink)]">Planned for <%= @year %></td>
+              <td class="num"><%= money(@progress.income_planned_total) %></td>
+              <td class="num"><%= money(@progress.planned_total) %></td>
+              <td class="num font-semibold <%= @progress.planned_net.negative? ? "money-out" : "text-[var(--ink)]" %>">
+                <%= net_label.call(@progress.planned_net) %> <%= money(@progress.planned_net.abs) %>
+              </td>
+            </tr>
+            <tr>
+              <td class="font-medium text-[var(--ink)]">So far</td>
+              <td class="num money-in"><%= money(@progress.income_received_total) %></td>
+              <td class="num money-out"><%= money(@progress.spent_total) %></td>
+              <td class="num font-semibold <%= @progress.actual_net.negative? ? "money-out" : "text-[var(--ink)]" %>">
+                <%= net_label.call(@progress.actual_net) %> <%= money(@progress.actual_net.abs) %>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <% unless @progress.income_planned? %>
+        <p class="notice notice-info !rounded-none">No income is planned yet. Add the giving you expect, so the budget shows whether it balances.</p>
+      <% end %>
+    </section>
+
+    <% if @progress.income_planned? %>
+      <section class="card overflow-hidden" aria-labelledby="budget-income" data-budget-income>
+        <div class="card-head">
+          <h2 id="budget-income" class="card-title">Income</h2>
+          <span class="text-sm text-[var(--ink-muted)]"><%= @progress.percent_received %>% received · <%= @progress.year_elapsed_percent %>% of the year gone</span>
+        </div>
+        <ul class="row-list">
+          <% @progress.income_lines.each_with_index do |line, index| %>
+            <li class="px-5 py-4 sm:px-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <p class="text-[15px] font-semibold text-[var(--ink)]"><%= line.category.name %></p>
+                <p class="money text-[15px] text-[var(--ink-muted)]">
+                  <span class="font-semibold money-in"><%= money(line.spent) %></span> / <%= money(line.planned) %>
+                </p>
+              </div>
+              <div class="bar mt-2"><span class="bg-[var(--money-in)]" style="width: <%= [ line.percent_used, 100 ].min %>%; --i: <%= index %>"></span></div>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  <% end %>
+
+  <% if @progress.expenses_planned? %>
     <% status = @progress.status %>
     <section class="card card-pad" data-budget-summary>
       <div class="flex flex-wrap items-start justify-between gap-3">
@@ -51,7 +108,7 @@
     </section>
 
     <section class="card overflow-hidden">
-      <div class="card-head"><h2 class="card-title">By category</h2></div>
+      <div class="card-head"><h2 class="card-title">Expenses by category</h2></div>
       <ul class="row-list">
         <% @progress.lines.each do |line| %>
           <li class="px-5 py-4 sm:px-6">
@@ -70,10 +127,12 @@
         <p class="notice notice-warn !rounded-none"><%= money(@progress.unplanned_spending) %> was spent in categories without a budget.</p>
       <% end %>
     </section>
-  <% else %>
+  <% end %>
+
+  <% unless @progress.planned? %>
     <section class="card">
       <%= render "admin/shared/empty_state", icon: "chart-pie", title: "No budget for #{@year} yet",
-          message: "Plan how much to spend in each category this year, then track spending and what is left here.",
+          message: "Plan the income you expect and how much to spend in each category, then track the year here.",
           path: (edit_admin_budget_path(@year, finance_unit_id: @finance_unit.id) if can_manage_finance?),
           action: "Create budget" %>
     </section>

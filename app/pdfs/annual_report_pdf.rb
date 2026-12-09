@@ -100,11 +100,17 @@ class AnnualReportPdf
     ensure_space(pdf, 140)
     section_title(pdf, "Income by category")
     previous = report.previous?
-    data = [ [ "Category", report.year.to_s, *([ report.previous_label, "Change" ] if previous) ] ]
+    budget = report.income_budget_total
+    budgeted = budget.positive?
+    data = [ [ "Category", report.year.to_s, *([ "Budget", "Received" ] if budgeted), *([ report.previous_label, "Change" ] if previous) ] ]
     report.income_lines.each do |line|
-      data << [ clean(line.name), money(line.amount), *([ money(line.previous), percent(line.amount, line.previous) ] if previous) ]
+      data << [ clean(line.name), money(line.amount),
+                *([ line.budget ? money(line.budget) : "—", line.budget_used ? "#{line.budget_used}%" : "—" ] if budgeted),
+                *([ money(line.previous), percent(line.amount, line.previous) ] if previous) ]
     end
-    data << [ "Total", money(report.income), *([ money(report.previous_income), percent(report.income, report.previous_income) ] if previous) ]
+    data << [ "Total", money(report.income),
+              *([ money(budget), "#{((report.income * 100.0) / budget).round}%" ] if budgeted),
+              *([ money(report.previous_income), percent(report.income, report.previous_income) ] if previous) ]
     table(pdf, data, money_columns: 1..(data.first.size - 1))
   end
 

@@ -145,7 +145,7 @@
           <% end %>
         </div>
 
-        <% if @budget_progress.planned? %>
+        <% if @budget_progress.expenses_planned? %>
           <p class="mt-4 flex items-baseline gap-2">
             <span class="figure-lg text-[var(--ink)]" data-controller="count-up"><%= @budget_progress.percent_used %>%</span>
             <span class="text-sm text-[var(--ink-muted)]">used</span>
