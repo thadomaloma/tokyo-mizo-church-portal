@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   create_table "app_errors", force: :cascade do |t|
     t.datetime "acknowledged_at"
     t.datetime "created_at", null: false
@@ -25,6 +25,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
     t.datetime "updated_at", null: false
     t.index ["fingerprint"], name: "index_app_errors_on_fingerprint", unique: true
     t.index ["last_seen_at"], name: "index_app_errors_on_last_seen_at"
+  end
+
+  create_table "backup_runs", force: :cascade do |t|
+    t.integer "bytes", null: false
+    t.datetime "created_at", null: false
+    t.string "filename", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "uploaded_at", null: false
+    t.string "verification_error"
+    t.datetime "verified_at"
+    t.index ["uploaded_at"], name: "index_backup_runs_on_uploaded_at"
   end
 
   create_table "audits", force: :cascade do |t|

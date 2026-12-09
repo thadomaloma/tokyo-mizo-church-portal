@@ -26,14 +26,38 @@ class DatabaseBackupJobTest < ActiveJob::TestCase
       run_backup
     end
 
-    upload = @r2.requests.sole
+    upload = @r2.uploads.sole
     assert_equal "/tmc-backups/tmc-backup-2030-01-02-2300.sqlite3.gz.enc", upload[:path]
     restored = DatabaseBackup.decrypt(upload[:body], passphrase: PASSPHRASE)
     assert restored.start_with?("SQLite format 3")
 
     last = DatabaseBackup.last_upload
-    assert_equal "tmc-backup-2030-01-02-2300.sqlite3.gz.enc", last["filename"]
-    assert_equal upload[:body].bytesize, last["bytes"]
+    assert_equal "tmc-backup-2030-01-02-2300.sqlite3.gz.enc", last.filename
+    assert_equal upload[:body].bytesize, last.bytes
+    assert last.verified?, last.verification_error
+  end
+
+  test "a backup that can't be fetched back is recorded as not checked, with the reason" do
+    @r2.stop
+    @r2 = FakeR2.new(get_status: 403)
+    travel_to(SUNDAY) { run_backup }
+
+    last = DatabaseBackup.last_upload
+    assert_not last.verified?
+    assert_match(/HTTP 403.*needs read access/, last.verification_error)
+  end
+
+  test "a damaged copy in the bucket is caught" do
+    backup = DatabaseBackup.new(passphrase: PASSPHRASE)
+    bucket = Struct.new(:stored) do
+      def put(_key, body) = self.stored = body
+      def get(_key) = DatabaseBackup.new(passphrase: PASSPHRASE).send(:encrypt, Zlib.gzip("SQLite format 3\0 not really"))
+    end.new
+
+    run = backup.upload!(bucket)
+
+    assert_not run.verified?
+    assert run.verification_error.present?
   end
 
   test "uploads nothing on a quiet weekday" do
@@ -50,19 +74,19 @@ class DatabaseBackupJobTest < ActiveJob::TestCase
       run_backup
     end
 
-    assert_equal 1, @r2.requests.size
+    assert_equal 1, @r2.uploads.size
   end
 
   test "always uploads on Sunday so there is a weekly copy" do
     travel_to(SUNDAY) { run_backup }
 
-    assert_equal 1, @r2.requests.size
+    assert_equal 1, @r2.uploads.size
   end
 
   test "Send backup now uploads even on a quiet day" do
     travel_to(QUIET_WEDNESDAY) { run_backup(force: true) }
 
-    assert_equal 1, @r2.requests.size
+    assert_equal 1, @r2.uploads.size
   end
 
   test "uploads nothing until a passphrase is set" do

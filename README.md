@@ -135,7 +135,14 @@ edit and delete entries, close and reopen months, edit budgets) or a
 
   Settings shows whether backups are on and when the last one was taken.
   The copy is taken on its own connection, so people can keep working, and a
-  copy that did not finish is never uploaded.
+  copy that did not finish is never uploaded. After each upload the app
+  downloads the copy again, decrypts it and opens it as a database (a
+  restore test); the R2 key needs read as well as write access for that.
+  Home warns the Chairman and Secretary when backups are off, when none has
+  been sent for 8 days, or when the last one could not be opened.
+* **Problems**: errors a page or a background job could not handle are kept
+  in the app (Settings → Problems, with a notice on Home for the Chairman
+  and Secretary), since Railway's Hobby plan blocks email alerts.
 
 ### Opening and restoring a backup
 

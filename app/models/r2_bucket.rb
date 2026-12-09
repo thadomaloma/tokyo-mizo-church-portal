@@ -9,6 +9,7 @@ class R2Bucket
   ENV_KEYS = %w[R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET].freeze
 
   class UploadError < StandardError; end
+  class DownloadError < StandardError; end
 
   attr_reader :bucket
 
@@ -42,5 +43,21 @@ class R2Bucket
     return key if response.is_a?(Net::HTTPSuccess)
 
     raise UploadError, "R2 refused #{key} (HTTP #{response.code}): #{response.body.to_s.first(200)}"
+  end
+
+  # The object's bytes. A 403 usually means the R2 key may write to the
+  # bucket but not read it.
+  def get(key)
+    uri = URI("#{@endpoint}/#{bucket}/#{key}")
+    signature = @signer.sign_request(http_method: "GET", url: uri.to_s, body: "")
+
+    request = Net::HTTP::Get.new(uri, signature.headers)
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 60) do |http|
+      http.request(request)
+    end
+    return response.body.to_s.b if response.is_a?(Net::HTTPSuccess)
+
+    hint = response.code == "403" ? " The R2 key needs read access to check backups." : ""
+    raise DownloadError, "R2 refused to send #{key} back (HTTP #{response.code}).#{hint}"
   end
 end

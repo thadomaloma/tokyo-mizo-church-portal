@@ -13,7 +13,6 @@ class DatabaseBackup
   CIPHER = "aes-256-cbc".freeze
   ITERATIONS = 600_000
   MAGIC = "Salted__".b.freeze
-  LAST_UPLOAD_CACHE_KEY = "database_backup/last_upload".freeze
   COPY_ATTEMPTS = 20
 
   attr_reader :created_at
@@ -27,10 +26,9 @@ class DatabaseBackup
     passphrase.present? && R2Bucket.configured?
   end
 
-  # { "filename" =>, "bytes" =>, "uploaded_at" => } of the latest upload, for
-  # Settings; nil when none is known.
+  # The latest BackupRun, for Settings and Home; nil before the first one.
   def self.last_upload
-    Rails.cache.read(LAST_UPLOAD_CACHE_KEY)
+    BackupRun.latest
   end
 
   # Finance records whose changes call for a fresh backup. Audits also catch
@@ -77,9 +75,13 @@ class DatabaseBackup
     @data ||= encrypt(Zlib.gzip(snapshot))
   end
 
+  # Sends the backup, then fetches it back and opens it, as a restore would,
+  # and records how that went.
   def upload!(bucket = R2Bucket.new)
     bucket.put(filename, data)
-    Rails.cache.write(LAST_UPLOAD_CACHE_KEY, { "filename" => filename, "bytes" => data.bytesize, "uploaded_at" => Time.current })
+    problem = restore_problem(bucket)
+    BackupRun.create!(filename: filename, bytes: data.bytesize, uploaded_at: Time.current,
+                      verified_at: (Time.current unless problem), verification_error: problem)
   end
 
   private
@@ -115,6 +117,26 @@ class DatabaseBackup
     raise "Database stayed busy; backup not taken"
   ensure
     backup.finish
+  end
+
+  # nil when the copy in the bucket decrypts to a complete database with the
+  # finance tables, otherwise what went wrong.
+  def restore_problem(bucket)
+    restored = self.class.decrypt(bucket.get(filename), passphrase: passphrase)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "restored.sqlite3")
+      File.binwrite(path, restored)
+      database = SQLite3::Database.new(path, readonly: true)
+      begin
+        return "The copy is damaged (integrity check failed)." unless database.get_first_value("PRAGMA integrity_check") == "ok"
+        return "The copy has no finance records table." unless database.get_first_value("SELECT count(*) FROM sqlite_master WHERE name = 'finance_transactions'") == 1
+      ensure
+        database.close
+      end
+    end
+    nil
+  rescue StandardError => error
+    "#{error.class.name.demodulize}: #{error.message}".first(255)
   end
 
   def database_path

@@ -1,7 +1,14 @@
 <%#
   Notices on Home for the Chairman and Secretary about the app itself:
-  problems it ran into. Local: problems (unacknowledged AppErrors).
+  problems it ran into, and backups that need attention. Locals: problems
+  (unacknowledged AppErrors), backup_problem (BackupHealth.problem).
 %>
+<% if backup_problem %>
+  <%= link_to admin_settings_path, class: "notice notice-warn flex items-start gap-3 hover:opacity-90", data: { system_alert: "backup-#{backup_problem.first}" } do %>
+    <%= heroicon "shield-exclamation", variant: :outline, options: { class: "mt-0.5 h-5 w-5 shrink-0" } %>
+    <span><span class="font-semibold">Backups need attention.</span> <%= backup_problem.last %></span>
+  <% end %>
+<% end %>
 <% if problems.any? %>
   <%= link_to admin_settings_path(anchor: "problems"), class: "notice notice-error flex items-start gap-3 hover:opacity-90", data: { system_alert: "problems" } do %>
     <%= heroicon "exclamation-triangle", variant: :outline, options: { class: "mt-0.5 h-5 w-5 shrink-0" } %>

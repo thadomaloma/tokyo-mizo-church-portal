@@ -16,7 +16,12 @@ class DatabaseBackupJob < ApplicationJob
     return unless force || Date.current.sunday? || DatabaseBackup.changes_since?(1.day.ago)
 
     backup = DatabaseBackup.new
-    backup.upload!
+    run = backup.upload!
     Rails.logger.info("Database backup uploaded to R2: #{backup.filename} (#{backup.data.bytesize} bytes)")
+    if run.verified?
+      Rails.logger.info("Database backup checked: #{backup.filename} opens as a complete database")
+    else
+      Rails.logger.error("Database backup #{backup.filename} could not be opened again: #{run.verification_error}")
+    end
   end
 end
