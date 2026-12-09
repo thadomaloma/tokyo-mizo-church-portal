@@ -13,9 +13,15 @@
         <p class="mt-1.5"><span class="chip chip-brand"><%= current_user.role.humanize %></span></p>
       </div>
     </div>
-    <%= link_to edit_admin_password_path, class: "btn btn-secondary btn-sm mt-4" do %>
-      <%= heroicon "key", variant: :outline, options: { class: "h-4 w-4" } %> Change password
-    <% end %>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <%= link_to edit_admin_password_path, class: "btn btn-secondary btn-sm" do %>
+        <%= heroicon "key", variant: :outline, options: { class: "h-4 w-4" } %> Change password
+      <% end %>
+      <%= link_to (current_user.otp_enabled? ? admin_two_step_path : new_admin_two_step_path), class: "btn btn-secondary btn-sm", data: { two_step_link: true } do %>
+        <%= heroicon "device-phone-mobile", variant: :outline, options: { class: "h-4 w-4" } %>
+        Two-step sign-in: <%= current_user.otp_enabled? ? "on" : "off" %>
+      <% end %>
+    </div>
   </section>
 
   <% if current_user.super_admin? %>
@@ -39,6 +45,7 @@
                 <%= user.name %>
                 <% unless user.active? %><span class="chip chip-out ml-1 !py-0">Inactive</span><% end %>
                 <% if user.access_locked? %><span class="chip chip-warn ml-1 !py-0" title="Too many wrong passwords. Saving this user unlocks it.">Locked</span><% end %>
+                <% if user.otp_enabled? %><span class="chip chip-in ml-1 !py-0" title="Signs in with a code from their phone too">Two-step</span><% end %>
               </p>
               <p class="row-meta truncate">
                 <%= user.role.humanize %> ·

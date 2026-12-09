@@ -125,6 +125,14 @@ edit and delete entries, close and reopen months, edit budgets) or a
 
 * Sign-in is limited to 10 attempts per IP address in 3 minutes, and password
   reset requests to 5 in 15 minutes.
+* Two-step sign-in (Settings): after the password, a 6-digit code from an
+  authenticator app, with ten one-time recovery codes for a lost phone.
+  Each code works once; five wrong codes or five minutes mean starting
+  again. Home asks the Chairman, Secretary and treasurers to turn it on,
+  and the Chairman or Secretary can turn it off for someone who lost their
+  phone. The secret is encrypted with a key derived from SECRET_KEY_BASE,
+  so changing that key means setting two-step sign-in up again.
+* Sessions end after an hour without use, unless "Remember me" was ticked.
 * Ten wrong passwords lock an account for an hour. The Chairman or Secretary
   can unlock it sooner by saving the user in Settings.
 * A Content Security Policy only lets the app's own scripts run. HTTPS only;

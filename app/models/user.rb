@@ -1,4 +1,6 @@
 class User < ApplicationRecord
+  include TwoStepSignIn
+
   has_many :finance_unit_memberships, dependent: :destroy
   has_many :finance_units, through: :finance_unit_memberships
   has_many :finance_transactions,

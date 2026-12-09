@@ -5,6 +5,9 @@ module Admin
         @problems = AppError.recent.unacknowledged.to_a
         @backup_problem = BackupHealth.problem
       end
+      # People who can change the books are asked to use two-step sign-in.
+      @suggest_two_step = !current_user.otp_enabled? &&
+                          (current_user.super_admin? || current_user.finance_unit_memberships.managers.exists?)
       @finance_unit = current_finance_unit
       return unless @finance_unit
 

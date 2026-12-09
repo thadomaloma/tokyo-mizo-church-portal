@@ -1,0 +1,31 @@
+<%= render "admin/shared/page_header",
+    title: "Two-step sign-in",
+    subtitle: "On since #{current_user.otp_enabled_at.strftime("%-d %B %Y")}. Signing in asks for a code from your authenticator app after your password." %>
+
+<div class="max-w-2xl space-y-5">
+  <section class="card card-pad space-y-3">
+    <h2 class="card-title">Recovery codes</h2>
+    <p class="text-sm text-[var(--ink-muted)]"><%= pluralize(current_user.recovery_codes_left, "recovery code") %> left. Getting new ones makes the old ones stop working.</p>
+    <%= form_with url: recovery_codes_admin_two_step_path, method: :post, class: "flex flex-wrap items-end gap-2", data: { turbo: false } do |form| %>
+      <div>
+        <%= form.label :current_password, "Your password", class: "field-label text-sm" %>
+        <%= form.password_field :current_password, required: true, autocomplete: "current-password", class: "input" %>
+      </div>
+      <%= form.submit "Get new recovery codes", class: "btn btn-secondary" %>
+    <% end %>
+  </section>
+
+  <section class="card card-pad space-y-3">
+    <h2 class="card-title">Turn off</h2>
+    <p class="text-sm text-[var(--ink-muted)]">Your account is then protected by your password only.</p>
+    <%= form_with url: admin_two_step_path, method: :delete, class: "flex flex-wrap items-end gap-2" do |form| %>
+      <div>
+        <%= form.label :current_password, "Your password", class: "field-label text-sm", for: "off_current_password" %>
+        <%= form.password_field :current_password, id: "off_current_password", required: true, autocomplete: "current-password", class: "input" %>
+      </div>
+      <%= form.submit "Turn off two-step sign-in", class: "btn btn-danger" %>
+    <% end %>
+  </section>
+
+  <%= link_to "Back to Settings", admin_settings_path, class: "btn btn-secondary" %>
+</div>

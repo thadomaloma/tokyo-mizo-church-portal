@@ -20,11 +20,18 @@ Rails.application.routes.draw do
     end
   end
 
+  # The code step of two-step sign-in, between the password and Home.
+  get "users/two_step", to: "users/two_steps#new", as: :new_user_two_step
+  post "users/two_step", to: "users/two_steps#create", as: :user_two_step
+
   namespace :admin do
     root "dashboard#index"
 
     resource :settings, only: :show
     resource :password, only: %i[edit update]
+    resource :two_step, only: %i[show new create destroy] do
+      post :recovery_codes
+    end
     resource :backup, only: :create
     resource :problems_acknowledgement, only: :create
     resources :accounts, only: :index
@@ -35,7 +42,9 @@ Rails.application.routes.draw do
       resource :approval, only: %i[create destroy], module: :budgets
     end
 
-    resources :users, except: %i[index show]
+    resources :users, except: %i[index show] do
+      resource :two_step_reset, only: :create, module: :users
+    end
     resources :finance_categories, except: :show do
       resource :archive, only: %i[create destroy], module: :finance_categories
     end

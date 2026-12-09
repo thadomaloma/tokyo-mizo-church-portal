@@ -54,3 +54,8 @@ gem "heroicon", "~> 1.0"
 
 # Signs uploads of the nightly backup to Cloudflare R2 (S3-compatible API)
 gem "aws-sigv4", "~> 1.12"
+
+# Two-step sign-in: one-time codes from an authenticator app, and the QR
+# code people scan to set it up.
+gem "rotp", "~> 6.4"
+gem "rqrcode", "~> 3.2"

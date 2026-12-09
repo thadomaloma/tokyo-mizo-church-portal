@@ -1,0 +1,29 @@
+<div class="flex min-h-screen items-center justify-center px-4 py-10"
+     style="background: radial-gradient(60rem 28rem at 50% -6rem, rgb(99 102 241 / 0.14), transparent 70%), var(--app-bg)">
+  <div class="w-full max-w-md">
+    <div class="mb-8 text-center">
+      <span class="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--brand)] text-white shadow-[var(--shadow-raised)]" aria-hidden="true">
+        <%= heroicon "device-phone-mobile", variant: :outline, options: { class: "h-8 w-8" } %>
+      </span>
+      <p class="page-head-kicker mt-6">Two-step sign-in</p>
+      <h1 class="font-display mt-2 text-[2.25rem] leading-tight tracking-[-0.015em] text-[var(--ink)]">Enter your code</h1>
+      <p class="mt-2 text-[15px] text-[var(--ink-muted)]">Open your authenticator app and type the 6-digit code for Tokyo Mizo Church Finance.</p>
+    </div>
+
+    <div class="card card-pad sm:!p-7 shadow-[var(--shadow-raised)]">
+      <%= form_with url: user_two_step_path, method: :post, class: "space-y-5" do |form| %>
+        <div>
+          <%= form.label :code, "Code", class: "field-label" %>
+          <%= form.text_field :code, autofocus: true, required: true, autocomplete: "one-time-code", inputmode: "numeric",
+              maxlength: 20, placeholder: "123 456", class: "input text-center text-2xl tracking-[0.3em]" %>
+          <p class="field-hint">Lost your phone? Type one of your recovery codes instead (like k7f2-9qxm).</p>
+        </div>
+        <%= form.submit "Continue", class: "btn btn-primary w-full" %>
+      <% end %>
+    </div>
+
+    <p class="mt-5 text-center">
+      <%= link_to "Start again", new_user_session_path, class: "link text-[15px]" %>
+    </p>
+  </div>
+</div>

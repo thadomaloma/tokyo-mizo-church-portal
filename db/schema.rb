@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
   create_table "app_errors", force: :cascade do |t|
     t.datetime "acknowledged_at"
     t.datetime "created_at", null: false
@@ -330,6 +330,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
     t.integer "failed_attempts", default: 0, null: false
     t.datetime "locked_at"
     t.string "name"
+    t.datetime "otp_enabled_at"
+    t.integer "otp_last_used_step"
+    t.text "otp_recovery_digests"
+    t.string "otp_secret_ciphertext"
     t.string "phone"
     t.datetime "remember_created_at"
     t.datetime "reset_password_sent_at"

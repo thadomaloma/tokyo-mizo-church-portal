@@ -5,6 +5,12 @@
 
 <div class="space-y-6">
   <%= render "system_alerts", problems: @problems, backup_problem: @backup_problem if current_user.super_admin? %>
+  <% if @suggest_two_step %>
+    <%= link_to new_admin_two_step_path, class: "notice notice-info flex items-start gap-3 hover:opacity-90", data: { two_step_suggestion: true } do %>
+      <%= heroicon "device-phone-mobile", variant: :outline, options: { class: "mt-0.5 h-5 w-5 shrink-0" } %>
+      <span><span class="font-semibold">Protect the church's finances:</span> turn on two-step sign-in, so a stolen password alone can't open your account.</span>
+    <% end %>
+  <% end %>
   <%= render "admin/shared/pwa_install_card" %>
 
   <% if @finance_unit %>

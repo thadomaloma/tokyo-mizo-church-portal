@@ -3,3 +3,14 @@
     subtitle: "Update this user's details, role and status." %>
 
 <%= render "form", user: @user %>
+
+<% if @user.otp_enabled? && @user != current_user %>
+  <section class="card card-pad mt-5 flex max-w-2xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-two-step-reset>
+    <div>
+      <p class="font-medium text-[var(--ink)]">Two-step sign-in is on</p>
+      <p class="text-sm text-[var(--ink-muted)]">If <%= @user.name %> lost their phone and recovery codes, turn it off so they can sign in with their password and set it up again.</p>
+    </div>
+    <%= button_to "Turn off", admin_user_two_step_reset_path(@user), class: "btn btn-secondary btn-sm shrink-0",
+        form: { data: { turbo_confirm: "Turn off two-step sign-in for #{@user.name}?" } } %>
+  </section>
+<% end %>
