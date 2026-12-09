@@ -10,7 +10,8 @@ class User < ApplicationRecord
          :recoverable,
          :rememberable,
          :validatable,
-         :lockable
+         :lockable,
+         :timeoutable
 
   # Church office of the person. Chairman and Secretary administer the app;
   # everyone else gets finance access per unit (FinanceUnitMembership).
