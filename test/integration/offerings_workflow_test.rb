@@ -40,6 +40,25 @@ class OfferingsWorkflowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "a Sunday already recorded is flagged and needs Add anyway to save again" do
+    params = { transaction_date: "2026-10-11", payment_location: "cash", amounts: { @tithe.id => "45,000" } }
+    post admin_offerings_path(finance_unit_id: @unit.id), params: { sunday_offering: params }
+
+    get new_admin_offering_path(finance_unit_id: @unit.id, sunday_offering: { transaction_date: "2026-10-11" })
+    assert_select "[data-already-recorded]", text: /11 October.*¥45,000/m
+
+    assert_no_difference -> { FinanceTransaction.count } do
+      post admin_offerings_path(finance_unit_id: @unit.id), params: { sunday_offering: params }
+    end
+    assert_response :unprocessable_entity
+    assert_includes page_text, "already recorded"
+    assert_select "input[type=checkbox][name='sunday_offering[add_anyway]']"
+
+    assert_difference -> { FinanceTransaction.count }, 1 do
+      post admin_offerings_path(finance_unit_id: @unit.id), params: { sunday_offering: params.merge(add_anyway: "1") }
+    end
+  end
+
   test "a closed month rejects the collection" do
     FinancePeriod.create!(finance_unit: @unit, year: 2026, month: 10, status: :closed)
 

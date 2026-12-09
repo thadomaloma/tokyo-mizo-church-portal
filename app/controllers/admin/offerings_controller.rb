@@ -5,8 +5,10 @@ module Admin
     before_action :require_finance_access!
     before_action :require_finance_unit_manager!
 
+    # ?sunday_offering[transaction_date]=… opens the form on that day.
     def new
-      @offering = SundayOffering.new(finance_unit: current_finance_unit)
+      date = params.dig(:sunday_offering, :transaction_date).presence
+      @offering = SundayOffering.new({ finance_unit: current_finance_unit, transaction_date: date }.compact)
     end
 
     def create
@@ -23,7 +25,7 @@ module Admin
     private
 
     def offering_params
-      params.expect(sunday_offering: [ :transaction_date, :payment_location, :counted_by, :note, amounts: {} ])
+      params.expect(sunday_offering: [ :transaction_date, :payment_location, :counted_by, :note, :add_anyway, amounts: {} ])
     end
   end
 end

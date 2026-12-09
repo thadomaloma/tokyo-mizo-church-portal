@@ -18,6 +18,20 @@
         <%= form.select :payment_location, current_finance_unit.account_options, {}, class: "input" %>
       </div>
     </div>
+
+    <% if @offering.already_recorded.any? %>
+      <div class="notice notice-warn mt-5" data-already-recorded>
+        <p class="font-medium">
+          Already recorded for <%= @offering.transaction_date.strftime("%A %-d %B") %>:
+          <%= yen(@offering.already_recorded.values.sum) %>
+        </p>
+        <p class="mt-1 text-sm">Saving adds to what is there. Only do that for a second collection on the same day.</p>
+        <label class="mt-3 flex items-center gap-2 text-sm font-medium">
+          <%= form.check_box :add_anyway, class: "h-4 w-4 rounded border-[var(--line-strong)] accent-[var(--brand)]" %>
+          Add anyway (a second collection)
+        </label>
+      </div>
+    <% end %>
   </div>
 
   <ul class="row-list border-y border-[var(--line)]">
@@ -25,7 +39,12 @@
       <% @offering.categories.each do |category| %>
         <% amount = @offering.amounts[category.id] %>
         <li class="grid grid-cols-[minmax(0,1fr)_9.5rem] items-center gap-4 px-5 py-3 sm:px-6">
-          <%= amounts.label category.id, category.name, class: "text-[15px] font-medium text-[var(--ink)]" %>
+          <span>
+            <%= amounts.label category.id, category.name, class: "text-[15px] font-medium text-[var(--ink)]" %>
+            <% if (recorded = @offering.already_recorded[category.id]) %>
+              <span class="chip chip-warn ml-1 !py-0">Already <%= yen(recorded) %></span>
+            <% end %>
+          </span>
           <%= amounts.number_field category.id, value: (amount if amount.is_a?(Integer)),
               min: 0, step: 1, inputmode: "numeric", placeholder: "0",
               data: { offering_total_target: "amount", action: "input->offering-total#update" },

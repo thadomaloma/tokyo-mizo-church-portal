@@ -9,6 +9,9 @@ class SundayOffering
   attribute :payment_location, :string, default: "cash"
   attribute :counted_by, :string
   attribute :note, :string
+  # A second collection on the same day (e.g. a special service) is saved
+  # only when the counter confirms it; see #not_already_recorded.
+  attribute :add_anyway, :boolean, default: false
 
   attr_accessor :finance_unit, :recorded_by
   attr_reader :amounts
@@ -17,6 +20,7 @@ class SundayOffering
   validates :payment_location, inclusion: { in: FinanceTransaction::LOCATIONS }
   validate :amounts_are_whole_yen
   validate :month_is_open
+  validate :not_already_recorded
 
   def initialize(attributes = {})
     @amounts = {}
@@ -34,6 +38,17 @@ class SundayOffering
 
   def total
     amounts.values.grep(Integer).sum
+  end
+
+  # Income already recorded in these categories on the chosen day, as
+  # { category_id => yen }, so the same collection is not entered twice.
+  def already_recorded
+    return {} unless transaction_date && finance_unit
+
+    (@already_recorded ||= {})[transaction_date] ||=
+      finance_unit.finance_transactions.income
+                  .where(transaction_date: transaction_date, finance_category_id: categories.select(:id))
+                  .group(:finance_category_id).sum(:amount)
   end
 
   def save
@@ -69,6 +84,14 @@ class SundayOffering
     elsif total.zero?
       errors.add(:base, "Enter an amount for at least one category.")
     end
+  end
+
+  def not_already_recorded
+    return if add_anyway || errors.any? || already_recorded.empty?
+
+    errors.add(:base, "An offering for #{transaction_date.strftime("%-d %B")} is already recorded " \
+                      "(¥#{already_recorded.values.sum.to_fs(:delimited)}). If this is a second collection, " \
+                      "tick “Add anyway” and save again.")
   end
 
   def month_is_open
