@@ -26,6 +26,7 @@ Rails.application.routes.draw do
     resource :settings, only: :show
     resource :password, only: %i[edit update]
     resource :backup, only: :create
+    resource :problems_acknowledgement, only: :create
     resources :accounts, only: :index
     resources :activities, only: :index
     resources :offerings, only: %i[new create]

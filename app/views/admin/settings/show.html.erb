@@ -83,6 +83,42 @@
         <%= button_to "Send backup now", admin_backup_path, class: "btn btn-secondary btn-sm" %>
       <% end %>
     </section>
+
+    <section class="card overflow-hidden" id="problems" aria-labelledby="problems-title" data-settings-problems>
+      <div class="card-head">
+        <div>
+          <h2 id="problems-title" class="card-title">Problems</h2>
+          <p class="card-note">Errors the app could not handle in the last 90 days. Send them to the developer if they keep happening.</p>
+        </div>
+        <% if @problems.any? { |problem| problem.acknowledged_at.nil? || problem.last_seen_at > problem.acknowledged_at } %>
+          <%= button_to "Mark all as seen", admin_problems_acknowledgement_path, class: "btn btn-secondary btn-sm shrink-0" %>
+        <% end %>
+      </div>
+      <% if @problems.any? %>
+        <ul class="row-list">
+          <% @problems.each do |problem| %>
+            <% new_problem = problem.acknowledged_at.nil? || problem.last_seen_at > problem.acknowledged_at %>
+            <li class="px-5 py-3 sm:px-6">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <p class="text-[15px] font-medium text-[var(--ink)] wrap-anywhere">
+                  <% if new_problem %><span class="chip chip-out mr-1 !py-0 align-middle">New</span><% end %>
+                  <%= problem.error_class %>
+                </p>
+                <p class="text-sm text-[var(--ink-muted)]">
+                  <%= pluralize(problem.occurrences, "time") %> · last <%= l(problem.last_seen_at.in_time_zone, format: "%-d %b %Y, %H:%M") %>
+                </p>
+              </div>
+              <p class="mt-0.5 text-sm text-[var(--ink-soft)] wrap-anywhere"><%= problem.message.to_s.truncate(200) %></p>
+              <% if problem.location || problem.source %>
+                <p class="mt-0.5 font-mono text-xs text-[var(--ink-muted)] wrap-anywhere"><%= [ problem.location, problem.source ].compact.join(" · ") %></p>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="px-5 py-4 text-sm text-[var(--ink-muted)] sm:px-6">No problems in the last 90 days.</p>
+      <% end %>
+    </section>
   <% end %>
 
   <section class="card card-pad" data-app-about>

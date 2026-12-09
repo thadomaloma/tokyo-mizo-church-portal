@@ -1,6 +1,7 @@
 module Admin
   class DashboardController < BaseController
     def index
+      @problems = AppError.recent.unacknowledged.to_a if current_user.super_admin?
       @finance_unit = current_finance_unit
       return unless @finance_unit
 

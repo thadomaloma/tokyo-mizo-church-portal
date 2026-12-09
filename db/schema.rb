@@ -10,7 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_110000) do
+  create_table "app_errors", force: :cascade do |t|
+    t.datetime "acknowledged_at"
+    t.datetime "created_at", null: false
+    t.string "error_class", null: false
+    t.string "fingerprint", null: false
+    t.datetime "first_seen_at", null: false
+    t.datetime "last_seen_at", null: false
+    t.string "location"
+    t.text "message"
+    t.integer "occurrences", default: 0, null: false
+    t.string "source"
+    t.datetime "updated_at", null: false
+    t.index ["fingerprint"], name: "index_app_errors_on_fingerprint", unique: true
+    t.index ["last_seen_at"], name: "index_app_errors_on_last_seen_at"
+  end
+
   create_table "audits", force: :cascade do |t|
     t.string "action"
     t.integer "associated_id"

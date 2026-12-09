@@ -4,6 +4,7 @@
     actions: (render("admin/shared/unit_switcher", url: admin_root_path) if @finance_unit) %>
 
 <div class="space-y-6">
+  <%= render "system_alerts", problems: @problems if current_user.super_admin? %>
   <%= render "admin/shared/pwa_install_card" %>
 
   <% if @finance_unit %>

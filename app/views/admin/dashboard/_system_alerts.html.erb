@@ -1,0 +1,14 @@
+<%#
+  Notices on Home for the Chairman and Secretary about the app itself:
+  problems it ran into. Local: problems (unacknowledged AppErrors).
+%>
+<% if problems.any? %>
+  <%= link_to admin_settings_path(anchor: "problems"), class: "notice notice-error flex items-start gap-3 hover:opacity-90", data: { system_alert: "problems" } do %>
+    <%= heroicon "exclamation-triangle", variant: :outline, options: { class: "mt-0.5 h-5 w-5 shrink-0" } %>
+    <span>
+      <span class="font-semibold">The app ran into <%= pluralize(problems.sum(&:occurrences), "problem") %></span>
+      since <%= problems.map(&:first_seen_at).min.in_time_zone.strftime("%-d %b") %>.
+      See Settings → Problems.
+    </span>
+  <% end %>
+<% end %>
