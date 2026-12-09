@@ -36,7 +36,7 @@
               <%= heroicon transaction_icon(transaction), variant: :outline, options: { class: "h-4 w-4" } %>
             </span>
             <span class="min-w-0">
-              <span class="block font-medium text-[var(--ink)] wrap-anywhere"><%= transaction.description.presence || (transaction.transfer? ? "Transfer" : transaction.finance_category&.name) %></span>
+              <span class="block font-medium text-[var(--ink)] wrap-anywhere"><%= transaction.description.presence || (transaction.transfer? ? "Transfer" : transaction.finance_category&.name) %><%= receipt_marker(transaction) %></span>
               <%# The title is the note, else the category; the category moves here when there is a note. %>
               <% category = (transaction.transfer? ? "Transfer" : transaction.finance_category&.name) if transaction.description.present? %>
               <% extras = [ category, transaction.expense_voucher_number, (transaction.finance_unit.name if show_unit) ].compact %>

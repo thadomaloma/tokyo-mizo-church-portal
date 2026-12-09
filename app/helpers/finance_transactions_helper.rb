@@ -32,6 +32,16 @@ module FinanceTransactionsHelper
     [ "#{number_in_words(number / scale)} #{name}", (number_in_words(rest) unless rest.zero?) ].compact.join(" ")
   end
 
+  # A paperclip beside an entry that has receipts kept with it.
+  def receipt_marker(transaction)
+    count = transaction.receipts_count.to_i
+    return if count.zero?
+
+    tag.span(heroicon("paper-clip", variant: :outline, options: { class: "h-3.5 w-3.5" }),
+             class: "ml-1 inline-flex align-[-2px] text-[var(--ink-muted)]", title: pluralize(count, "receipt"),
+             aria: { label: pluralize(count, "receipt") })
+  end
+
   def yen(amount)
     "¥#{number_with_delimiter(amount.to_i)}"
   end

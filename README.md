@@ -25,6 +25,10 @@ Version 2.2 · Built with Ruby on Rails 8 and SQLite · Developed by Maloma Thad
   that month are flagged so nothing is recorded twice.
 * Expense vouchers numbered per year (EXP-2026-0001, …) and printable as an A5
   payment voucher with the amount in words and signature lines.
+* Receipts: a photo (straight from the phone camera, shrunk before upload)
+  or PDF kept with any entry, up to 5, stored in the R2 bucket under
+  `receipts/`. Only pictures and PDFs are accepted, judged by the file
+  itself; like entries, receipts are locked once the month is closed.
 * Change history on every transaction, and an Activity page listing every
   entry added, changed or deleted, months closed or reopened and budget
   changes (who, what and when).

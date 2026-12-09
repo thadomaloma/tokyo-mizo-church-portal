@@ -41,6 +41,7 @@ Rails.application.routes.draw do
     end
     resources :finance_transactions, except: :show do
       resource :voucher, only: :show, module: :finance_transactions
+      resources :receipts, only: %i[show create destroy], module: :finance_transactions
     end
     scope "finance_periods/:year/:month", constraints: { year: /\d{4}/, month: /\d{1,2}/ } do
       get "/", to: "finance_periods#show", as: :finance_period

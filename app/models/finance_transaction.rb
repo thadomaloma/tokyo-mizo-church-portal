@@ -6,6 +6,7 @@ class FinanceTransaction < ApplicationRecord
   belongs_to :finance_category, optional: true
   belongs_to :finance_unit
   belongs_to :recorded_by, class_name: "User", inverse_of: :finance_transactions
+  has_many :receipts, dependent: :destroy
 
   before_validation :assign_finance_unit_from_category
   before_validation :clear_voucher_number, unless: :expense?

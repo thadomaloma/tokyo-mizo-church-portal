@@ -35,7 +35,7 @@ class DatabaseBackup
   # deleted transactions and categories.
   TRACKED_MODELS = [
     FinanceTransaction, FinanceCategory, FinanceBudget, FinancePeriod,
-    FinanceUnit, FinanceUnitMembership, FinanceVoucherSequence
+    FinanceUnit, FinanceUnitMembership, FinanceVoucherSequence, Receipt
   ].freeze
 
   def self.changes_since?(time)

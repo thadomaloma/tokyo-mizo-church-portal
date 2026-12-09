@@ -50,7 +50,8 @@ module Admin
       @finance_transaction = @finance_unit.finance_transactions.new(finance_transaction_params)
       @finance_transaction.recorded_by = current_user
 
-      if @finance_transaction.save
+      if receipts_acceptable? && @finance_transaction.save
+        attach_receipts
         redirect_to admin_finance_transactions_path(finance_unit_id: @finance_unit.id), notice: "Transaction saved."
       else
         load_categories
@@ -63,7 +64,9 @@ module Admin
     end
 
     def update
-      if @finance_transaction.update(finance_transaction_params)
+      @finance_transaction.assign_attributes(finance_transaction_params)
+      if receipts_acceptable? && @finance_transaction.save
+        attach_receipts
         redirect_to admin_finance_transactions_path(finance_unit_id: @finance_unit.id), notice: "Transaction updated."
       else
         load_categories
@@ -82,6 +85,25 @@ module Admin
     end
 
     private
+
+    # Receipt photos or PDFs chosen on the form, checked before anything is
+    # saved so a bad file never leaves half an entry.
+    def receipt_uploads
+      @receipt_uploads ||= Array(params[:receipts]).select { |upload| upload.respond_to?(:original_filename) }
+    end
+
+    def receipts_acceptable?
+      problems = receipt_uploads.filter_map { |upload| Receipt.problem_with(upload) }
+      if @finance_transaction.receipts.size + receipt_uploads.size > Receipt::MAX_PER_ENTRY
+        problems << "An entry can have up to #{Receipt::MAX_PER_ENTRY} receipts."
+      end
+      problems.each { |problem| @finance_transaction.errors.add(:base, problem) }
+      problems.empty?
+    end
+
+    def attach_receipts
+      receipt_uploads.each { |upload| Receipt.attach!(@finance_transaction, upload, uploaded_by: current_user) }
+    end
 
     def set_finance_transaction
       @finance_transaction = FinanceTransaction

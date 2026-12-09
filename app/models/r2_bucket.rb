@@ -45,6 +45,18 @@ class R2Bucket
     raise UploadError, "R2 refused #{key} (HTTP #{response.code}): #{response.body.to_s.first(200)}"
   end
 
+  def delete(key)
+    uri = URI("#{@endpoint}/#{bucket}/#{key}")
+    signature = @signer.sign_request(http_method: "DELETE", url: uri.to_s, body: "")
+    request = Net::HTTP::Delete.new(uri, signature.headers)
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 30) do |http|
+      http.request(request)
+    end
+    return key if response.is_a?(Net::HTTPSuccess) || response.code == "404"
+
+    raise UploadError, "R2 refused to delete #{key} (HTTP #{response.code})"
+  end
+
   # The object's bytes. A 403 usually means the R2 key may write to the
   # bucket but not read it.
   def get(key)

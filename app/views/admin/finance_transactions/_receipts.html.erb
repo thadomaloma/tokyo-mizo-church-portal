@@ -1,0 +1,27 @@
+<%# The receipts kept with an entry, each viewable and (while the month is open) removable. Local: finance_transaction. %>
+<% receipts = finance_transaction.receipts.order(:created_at) %>
+<% if receipts.any? %>
+  <section class="card mt-6 max-w-2xl overflow-hidden" aria-labelledby="receipts-title" data-receipts>
+    <div class="card-head"><h2 id="receipts-title" class="card-title">Receipts</h2></div>
+    <ul class="row-list">
+      <% receipts.each do |receipt| %>
+        <% url = admin_finance_transaction_receipt_path(finance_transaction, receipt) %>
+        <li class="flex items-center gap-4 px-5 py-3 sm:px-6">
+          <%= link_to url, target: "_blank", rel: "noopener", class: "flex min-w-0 flex-1 items-center gap-3" do %>
+            <% if receipt.image? && receipt.content_type != "image/heic" %>
+              <%= image_tag url, alt: "", class: "h-14 w-14 shrink-0 rounded-lg object-cover ring-1 ring-[var(--line)]", loading: "lazy" %>
+            <% else %>
+              <span class="row-icon tone-move !h-14 !w-14 !rounded-lg" aria-hidden="true"><%= heroicon "document-text", variant: :outline, options: { class: "h-6 w-6" } %></span>
+            <% end %>
+            <span class="min-w-0">
+              <span class="block truncate font-medium text-[var(--ink)]"><%= receipt.filename %></span>
+              <span class="block text-sm text-[var(--ink-muted)]"><%= number_to_human_size(receipt.byte_size) %> · added <%= receipt.created_at.strftime("%-d %b %Y") %> by <%= receipt.uploaded_by.name %></span>
+            </span>
+          <% end %>
+          <%= button_to "Remove", url, method: :delete, class: "btn btn-ghost btn-sm shrink-0 text-[var(--money-out)]",
+              form: { data: { turbo_confirm: "Remove #{receipt.filename}?" } } %>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

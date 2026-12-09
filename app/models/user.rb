@@ -5,6 +5,8 @@ class User < ApplicationRecord
            foreign_key: :recorded_by_id,
            inverse_of: :recorded_by,
            dependent: :restrict_with_error
+  has_many :uploaded_receipts, class_name: "Receipt", foreign_key: :uploaded_by_id,
+                               inverse_of: :uploaded_by, dependent: :restrict_with_error
   has_many :approved_budgets, class_name: "FinanceBudget", foreign_key: :approved_by_id,
                               inverse_of: :approved_by, dependent: :nullify
 

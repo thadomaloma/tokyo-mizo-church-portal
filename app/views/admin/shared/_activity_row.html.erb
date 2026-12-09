@@ -16,7 +16,7 @@
     <%= heroicon transaction_icon(transaction), variant: :outline, options: { class: "h-5 w-5" } %>
   </span>
   <span class="min-w-0 flex-1">
-    <span class="row-title block truncate"><%= title %></span>
+    <span class="row-title block truncate"><%= title %><%= receipt_marker(transaction) %></span>
     <span class="row-meta block truncate"><%= meta.join(" · ") %></span>
   </span>
   <span class="shrink-0 text-[15px] font-medium"><%= transaction_money(transaction, location: location) %></span>

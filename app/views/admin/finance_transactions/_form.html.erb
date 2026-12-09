@@ -6,7 +6,7 @@
   type_labels = { "income" => "Income", "expense" => "Expense", "transfer" => "Transfer" }
 %>
 
-<%= form_with model: [:admin, finance_transaction], class: "card max-w-2xl", data: { controller: "transaction-type" } do |form| %>
+<%= form_with model: [:admin, finance_transaction], class: "card max-w-2xl", multipart: true, data: { controller: "transaction-type" } do |form| %>
   <%= form.hidden_field :transaction_type, value: transaction_type %>
   <%= form.hidden_field :finance_unit_id, value: @finance_unit.id %>
 
@@ -73,6 +73,14 @@
         <%= form.label :description, "Note", class: "field-label" %>
         <%= form.text_field :description, placeholder: "Optional", class: "input" %>
       </div>
+    </div>
+
+    <div data-controller="receipt-upload">
+      <%= label_tag "receipts", (finance_transaction.receipts.any? ? "Add more receipts" : "Receipt (optional)"), class: "field-label" %>
+      <%= file_field_tag "receipts[]", id: "receipts", multiple: true, accept: "image/*,application/pdf",
+          class: "input !min-h-0 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[var(--brand-bg)] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--brand-ink)]",
+          data: { receipt_upload_target: "input", action: "change->receipt-upload#prepare" } %>
+      <p class="field-hint" data-receipt-upload-target="status">A photo of the receipt (taken with the phone camera) or a PDF. Up to <%= Receipt::MAX_PER_ENTRY %> per entry.</p>
     </div>
 
     <% if transaction_type == "expense" && finance_transaction.new_record? %>

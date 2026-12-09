@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_09_130000) do
   create_table "app_errors", force: :cascade do |t|
     t.datetime "acknowledged_at"
     t.datetime "created_at", null: false
@@ -125,6 +125,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.bigint "finance_category_id"
     t.bigint "finance_unit_id", null: false
     t.string "payment_location", default: "cash", null: false
+    t.integer "receipts_count", default: 0, null: false
     t.bigint "recorded_by_id", null: false
     t.date "transaction_date"
     t.string "transaction_type"
@@ -173,6 +174,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
     t.integer "year", null: false
     t.index ["finance_unit_id", "year"], name: "index_finance_voucher_sequences_on_finance_unit_id_and_year", unique: true
     t.index ["finance_unit_id"], name: "index_finance_voucher_sequences_on_finance_unit_id"
+  end
+
+  create_table "receipts", force: :cascade do |t|
+    t.integer "byte_size", null: false
+    t.string "content_type", null: false
+    t.datetime "created_at", null: false
+    t.string "filename", null: false
+    t.integer "finance_transaction_id", null: false
+    t.string "key", null: false
+    t.datetime "updated_at", null: false
+    t.integer "uploaded_by_id", null: false
+    t.index ["finance_transaction_id"], name: "index_receipts_on_finance_transaction_id"
+    t.index ["key"], name: "index_receipts_on_key", unique: true
+    t.index ["uploaded_by_id"], name: "index_receipts_on_uploaded_by_id"
   end
 
   create_table "solid_cache_entries", force: :cascade do |t|
@@ -339,6 +354,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_120000) do
   add_foreign_key "finance_unit_memberships", "finance_units"
   add_foreign_key "finance_unit_memberships", "users"
   add_foreign_key "finance_voucher_sequences", "finance_units"
+  add_foreign_key "receipts", "finance_transactions"
+  add_foreign_key "receipts", "users", column: "uploaded_by_id"
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade

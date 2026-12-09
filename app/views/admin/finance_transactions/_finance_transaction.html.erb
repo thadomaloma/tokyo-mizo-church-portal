@@ -16,7 +16,7 @@
   </span>
 
   <div class="min-w-0 flex-1">
-    <p class="row-title break-words"><%= title %></p>
+    <p class="row-title break-words"><%= title %><%= receipt_marker(finance_transaction) %></p>
     <p class="row-meta">
       <%= meta.compact.join(" · ") %>
       <% if closed %>
