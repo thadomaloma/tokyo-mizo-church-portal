@@ -65,6 +65,29 @@ class UsersWorkflowTest < ActionDispatch::IntegrationTest
     assert_match(/Cannot delete record/, flash[:alert])
   end
 
+  test "editing a member with the password boxes left empty keeps their password" do
+    member = users(:two)
+    old_password = member.encrypted_password
+
+    patch admin_user_path(member), params: {
+      user: { name: "Renamed Member", email: member.email, role: member.role, active: "1", password: "", password_confirmation: "" }
+    }
+
+    assert_redirected_to admin_settings_path
+    assert_equal "Renamed Member", member.reload.name
+    assert_equal old_password, member.encrypted_password
+  end
+
+  test "a new member still needs a password" do
+    assert_no_difference -> { User.count } do
+      post admin_users_path, params: {
+        user: { name: "No Password", email: "no-password@example.com", role: "treasurer", active: true, password: "", password_confirmation: "" }
+      }
+    end
+
+    assert_response :unprocessable_entity
+  end
+
   test "a super admin cannot deactivate their own signed in account" do
     patch admin_user_path(@current_user), params: {
       user: {

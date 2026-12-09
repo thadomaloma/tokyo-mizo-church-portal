@@ -54,8 +54,15 @@ module Admin
       @user = User.find(params[:id])
     end
 
+    # Editing a member with both password boxes empty keeps their password,
+    # as the form says; Devise would otherwise reject the blank password.
     def user_params
-      params.expect(user: %i[name email phone role active password password_confirmation])
+      params.expect(user: %i[name email phone role active password password_confirmation]).tap do |attributes|
+        if action_name == "update" && attributes[:password].blank? && attributes[:password_confirmation].blank?
+          attributes.delete(:password)
+          attributes.delete(:password_confirmation)
+        end
+      end
     end
 
     def self_lockout_attempt?
