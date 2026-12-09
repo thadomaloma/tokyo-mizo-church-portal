@@ -89,6 +89,19 @@ class TwoStepSignInTest < ActionDispatch::IntegrationTest
     assert_nil session[:two_step]
   end
 
+  test "resetting a forgotten password does not skip the code" do
+    @user.enable_otp!(@secret)
+    token = @user.send(:set_reset_password_token)
+
+    put user_password_path, params: { user: { reset_password_token: token, password: "a-new-password-1", password_confirmation: "a-new-password-1" } }
+    assert_redirected_to new_user_session_path
+    get admin_root_path
+    assert_redirected_to new_user_session_path
+
+    post user_session_path, params: { user: { email: @user.email, password: "a-new-password-1" } }
+    assert_redirected_to new_user_two_step_path
+  end
+
   test "Remember me is kept through the code step" do
     @user.enable_otp!(@secret)
 
