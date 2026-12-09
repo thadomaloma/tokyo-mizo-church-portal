@@ -9,6 +9,26 @@
     <div class="card-pad !pb-0"><%= render "admin/shared/form_errors", object: @budget %></div>
   <% end %>
 
+  <% if @last_year_budget.any? || @last_year_spent.values.any?(&:positive?) %>
+    <div class="flex flex-wrap items-center gap-2 border-b border-[var(--line)] px-5 py-3 sm:px-6" data-budget-fill>
+      <span class="text-sm text-[var(--ink-muted)]">Start from:</span>
+      <% if @last_year_budget.any? %>
+        <%= link_to "#{@year - 1} budget", edit_admin_budget_path(@year, finance_unit_id: @finance_unit.id, from: "budget"),
+            class: "chip #{@filled_from == "budget" ? "chip-brand" : "chip-muted"}" %>
+      <% end %>
+      <% if @last_year_spent.values.any?(&:positive?) %>
+        <%= link_to "#{@year - 1} spending", edit_admin_budget_path(@year, finance_unit_id: @finance_unit.id, from: "spending"),
+            class: "chip #{@filled_from == "spending" ? "chip-brand" : "chip-muted"}",
+            title: "What was spent in each category, rounded up to the next ¥1,000" %>
+      <% end %>
+    </div>
+  <% end %>
+  <% if @filled_from %>
+    <p class="notice notice-info mx-5 mt-4 sm:mx-6" role="status">
+      Filled in from the <%= @year - 1 %> <%= @filled_from %>. Check each amount: nothing is saved until you press Save budget.
+    </p>
+  <% end %>
+
   <div class="hidden border-b border-[var(--line)] bg-[var(--app-bg)] px-6 py-2.5 text-sm font-semibold text-[var(--ink-muted)] sm:grid sm:grid-cols-[minmax(0,1fr)_9rem_11rem] sm:gap-4">
     <span>Category</span>
     <span class="text-right"><%= @year - 1 %> spent</span>

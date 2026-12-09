@@ -29,6 +29,29 @@ class BudgetsWorkflowTest < ActionDispatch::IntegrationTest
     assert_select "li", text: /Fixture Expense/
   end
 
+  test "next year's budget can start from this year's budget or spending without saving" do
+    sign_in(users(:one))
+    budget = FinanceBudget.create!(finance_unit: @unit, year: @year)
+    budget.lines.create!(finance_category: @expense_category, amount: 50_000)
+    spend(12_345)
+    spent = @unit.finance_transactions.expense.where(transaction_date: Date.current.all_year, finance_category: @expense_category).sum(:amount)
+    field = "input[name='amounts[#{@expense_category.id}]']"
+
+    get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id)
+    assert_select "a", text: "#{@year} budget"
+    assert_select "a", text: "#{@year} spending"
+    assert_select "#{field}:not([value])"
+
+    get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id, from: "budget")
+    assert_select "#{field}[value='50000']"
+    assert_includes page_text, "nothing is saved until you press Save budget"
+
+    get edit_admin_budget_path(@year + 1, finance_unit_id: @unit.id, from: "spending")
+    assert_select "#{field}[value='#{(spent / 1_000.0).ceil * 1_000}']"
+
+    assert_nil FinanceBudget.for(@unit, @year + 1)
+  end
+
   test "clearing an amount removes that line" do
     sign_in(users(:one))
     budget = FinanceBudget.create!(finance_unit: @unit, year: @year)

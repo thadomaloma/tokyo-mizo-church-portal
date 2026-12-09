@@ -13,10 +13,18 @@ module Admin
       @progress = BudgetProgress.new(@finance_unit, @year)
     end
 
+    # ?from=budget or ?from=spending fills the boxes from last year's plan or
+    # what was actually spent (rounded up to the next ¥1,000). Nothing is
+    # saved until the form is submitted.
     def edit
       @budget = FinanceBudget.includes(:lines).find_or_initialize_by(finance_unit: @finance_unit, year: @year)
-      @amounts = @budget.lines.to_h { |line| [ line.finance_category_id, line.amount ] }
       load_form
+      @filled_from = params[:from].presence_in(%w[budget spending])
+      @amounts = case @filled_from
+      when "budget" then @last_year_budget
+      when "spending" then @last_year_spent.transform_values { |amount| (amount / 1_000.0).ceil * 1_000 }
+      else @budget.lines.to_h { |line| [ line.finance_category_id, line.amount ] }
+      end
     end
 
     def update
@@ -47,6 +55,8 @@ module Admin
       @last_year_spent = @finance_unit.finance_transactions.expense
                                              .where(transaction_date: Date.new(@year - 1).all_year)
                                              .group(:finance_category_id).sum(:amount)
+      @last_year_budget = FinanceBudget.for(@finance_unit, @year - 1)&.lines.to_a
+                                       .to_h { |line| [ line.finance_category_id, line.amount ] }
     end
 
     def require_budget_manager!
