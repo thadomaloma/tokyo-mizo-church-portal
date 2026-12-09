@@ -134,6 +134,36 @@ class FinanceTransactionsWorkflowTest < ActionDispatch::IntegrationTest
     assert_no_match(/unrelated entry/, response.body)
   end
 
+  test "ledger search finds an amount, typed with or without commas and yen" do
+    sign_in(users(:one))
+    category = FinanceCategory.create!(name: "Amount Search", category_type: "expense", finance_unit: finance_units(:main))
+    create_transaction(category: category, description: "the one to find").update!(amount: 12_345)
+    create_transaction(category: category, description: "a different amount")
+
+    [ "12,345", "¥12345", "12345" ].each do |query|
+      get admin_finance_transactions_path(finance_unit_id: finance_units(:main).id, q: query)
+      assert_match(/the one to find/, response.body)
+      assert_no_match(/a different amount/, response.body)
+    end
+  end
+
+  test "ledger date filter keeps entries between the two dates and totals them" do
+    sign_in(users(:one))
+    category = FinanceCategory.create!(name: "Date Filter", category_type: "expense", finance_unit: finance_units(:main))
+    create_transaction(category: category, description: "early entry").update!(transaction_date: Date.new(2026, 3, 1))
+    create_transaction(category: category, description: "inside entry").update!(transaction_date: Date.new(2026, 3, 15), amount: 7_000)
+    create_transaction(category: category, description: "late entry").update!(transaction_date: Date.new(2026, 4, 1))
+
+    get admin_finance_transactions_path(finance_unit_id: finance_units(:main).id, from: "2026-03-10", to: "2026-03-31")
+
+    assert_match(/inside entry/, response.body)
+    assert_no_match(/early entry|late entry/, response.body)
+    assert_select "[data-filter-totals]", text: /1 record matching.*expenses ¥7,000/m
+
+    get admin_finance_transactions_path(finance_unit_id: finance_units(:main).id, from: "2026-03-31", to: "2026-03-10")
+    assert_match(/inside entry/, response.body)
+  end
+
   test "ledger category filter narrows results to the selected category" do
     sign_in(users(:one))
     category_a = FinanceCategory.create!(name: "Filter Category A", category_type: "expense", finance_unit: finance_units(:main))

@@ -10,6 +10,9 @@ module Admin
       @type_filter = params[:transaction_type].presence_in(FinanceTransaction.transaction_types.keys)
       @category_filter = params[:category_id].presence
       @payment_location_filter = params[:payment_location].presence_in(FinanceTransaction::LOCATIONS)
+      @from_date, @to_date = [ parse_date(params[:from]), parse_date(params[:to]) ].then do |from, to|
+        from && to && from > to ? [ to, from ] : [ from, to ]
+      end
       # Hidden categories stay in the filter: their entries are still listed.
       @filter_categories = @finance_unit.finance_categories.order(:category_type, :position, :name)
 
@@ -17,6 +20,10 @@ module Admin
       return if redirect_past_last_page?(@pagy)
 
       @transactions_count = @pagy.count
+      if @query || @type_filter || @category_filter || @payment_location_filter || @from_date || @to_date
+        totals = finance_ledger_transactions.reorder(nil).group(:transaction_type).sum(:amount)
+        @filtered_income, @filtered_expense = totals.fetch("income", 0), totals.fetch("expense", 0)
+      end
       @closed_periods = @finance_unit.finance_periods.closed.pluck(:year, :month).to_set
     end
 
@@ -122,19 +129,30 @@ module Admin
         transactions = transactions.where(payment_location: @payment_location_filter)
                                    .or(transactions.where(transfer_to_location: @payment_location_filter))
       end
+      transactions = transactions.where(transaction_date: @from_date..) if @from_date
+      transactions = transactions.where(transaction_date: ..@to_date) if @to_date
       transactions = search_transactions(transactions, @query) if @query
 
       transactions
     end
 
+    # Matches the category name or note; a query that is just an amount
+    # ("12,000", "¥12000") also finds entries of exactly that amount.
     def search_transactions(transactions, query)
       # Escape % and _ so they are searched as typed, not used as wildcards.
       pattern = "%#{FinanceTransaction.sanitize_sql_like(query)}%"
+      amount = query.delete(",¥￥ ").then { |digits| digits.to_i if digits.match?(/\A\d+\z/) }
 
       transactions.left_joins(:finance_category).where(
-        "finance_categories.name LIKE :q ESCAPE '\\' OR finance_transactions.description LIKE :q ESCAPE '\\'",
-        q: pattern
+        "finance_categories.name LIKE :q ESCAPE '\\' OR finance_transactions.description LIKE :q ESCAPE '\\' OR finance_transactions.amount = :amount",
+        q: pattern, amount: amount
       )
+    end
+
+    def parse_date(value)
+      Date.iso8601(value.to_s)
+    rescue Date::Error
+      nil
     end
 
     def selected_transaction_type

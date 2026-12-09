@@ -1,5 +1,5 @@
 <%
-  filtering = @query.present? || @type_filter.present? || @category_filter.present? || @payment_location_filter.present?
+  filtering = @query.present? || @type_filter.present? || @category_filter.present? || @payment_location_filter.present? || @from_date || @to_date
   actions = capture do
     concat render("admin/shared/unit_switcher", url: admin_finance_transactions_path)
     if can_manage_finance?
@@ -34,13 +34,13 @@
 
       <div class="flex gap-2">
         <%= label_tag :q, "Search", class: "sr-only" %>
-        <%= form.search_field :q, value: @query, placeholder: "Search category or note", class: "input flex-1" %>
+        <%= form.search_field :q, value: @query, placeholder: "Search category, note or amount", class: "input flex-1" %>
         <button type="submit" class="btn btn-primary" aria-label="Search">
           <%= heroicon "magnifying-glass", variant: :outline, options: { class: "h-5 w-5" } %>
         </button>
       </div>
 
-      <details class="mt-3" <%= "open" if @type_filter || @category_filter || @payment_location_filter %>>
+      <details class="mt-3" <%= "open" if @type_filter || @category_filter || @payment_location_filter || @from_date || @to_date %>>
         <summary class="link inline-flex cursor-pointer list-none items-center gap-1 text-[15px]">
           <%= heroicon "adjustments-horizontal", variant: :outline, options: { class: "h-5 w-5" } %> More filters
         </summary>
@@ -60,6 +60,14 @@
             <%= form.select :payment_location, @finance_unit.account_options,
                 { include_blank: "All accounts", selected: @payment_location_filter }, class: "input" %>
           </div>
+          <div>
+            <%= label_tag :from, "From", class: "field-label" %>
+            <%= form.date_field :from, value: @from_date, class: "input" %>
+          </div>
+          <div>
+            <%= label_tag :to, "To", class: "field-label" %>
+            <%= form.date_field :to, value: @to_date, class: "input" %>
+          </div>
         </div>
         <div class="mt-3 flex gap-2">
           <button type="submit" class="btn btn-primary">Filter</button>
@@ -70,8 +78,12 @@
       </details>
     <% end %>
 
-    <p class="border-b border-[var(--line)] px-5 py-2.5 text-sm text-[var(--ink-muted)] sm:px-6">
+    <p class="border-b border-[var(--line)] px-5 py-2.5 text-sm text-[var(--ink-muted)] sm:px-6" <%= "data-filter-totals" if filtering %>>
       <%= pluralize(@transactions_count, "record") %><%= " matching" if filtering %>
+      <% if filtering && @filtered_income %>
+        · income <span class="money money-in"><%= yen(@filtered_income) %></span>
+        · expenses <span class="money money-out"><%= yen(@filtered_expense) %></span>
+      <% end %>
     </p>
 
     <% if @transactions.any? %>
