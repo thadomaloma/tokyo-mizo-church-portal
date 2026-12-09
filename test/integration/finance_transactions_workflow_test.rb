@@ -180,6 +180,18 @@ class FinanceTransactionsWorkflowTest < ActionDispatch::IntegrationTest
     assert_match(/inside entry/, response.body)
   end
 
+  test "the category filter leaves out hidden categories nothing was ever entered in" do
+    sign_in(users(:one))
+    unused = FinanceCategory.create!(name: "Leftover Unused", category_type: "expense", finance_unit: finance_units(:main), archived_at: Time.current)
+    used = FinanceCategory.create!(name: "Hidden But Used", category_type: "expense", finance_unit: finance_units(:main))
+    create_transaction(category: used, description: "old entry")
+    used.archive!
+
+    get admin_finance_transactions_path(finance_unit_id: finance_units(:main).id)
+    assert_select "select[name=category_id] option", text: "Hidden But Used"
+    assert_select "select[name=category_id] option", text: unused.name, count: 0
+  end
+
   test "ledger category filter narrows results to the selected category" do
     sign_in(users(:one))
     category_a = FinanceCategory.create!(name: "Filter Category A", category_type: "expense", finance_unit: finance_units(:main))

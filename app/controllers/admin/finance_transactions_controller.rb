@@ -13,8 +13,10 @@ module Admin
       @from_date, @to_date = [ parse_date(params[:from]), parse_date(params[:to]) ].then do |from, to|
         from && to && from > to ? [ to, from ] : [ from, to ]
       end
-      # Hidden categories stay in the filter: their entries are still listed.
-      @filter_categories = @finance_unit.finance_categories.order(:category_type, :position, :name)
+      # Hidden categories stay in the filter while they have entries to find.
+      categories = @finance_unit.finance_categories
+      @filter_categories = categories.active.or(categories.where(id: @finance_unit.finance_transactions.select(:finance_category_id)))
+                                     .order(:category_type, :position, :name)
 
       @pagy, @transactions = pagy(finance_ledger_transactions, limit: 15)
       return if redirect_past_last_page?(@pagy)
