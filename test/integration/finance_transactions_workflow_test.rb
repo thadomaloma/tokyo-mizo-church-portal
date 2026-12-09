@@ -134,6 +134,22 @@ class FinanceTransactionsWorkflowTest < ActionDispatch::IntegrationTest
     assert_no_match(/unrelated entry/, response.body)
   end
 
+  test "the new entry form keeps values carried over from another type" do
+    sign_in(users(:one))
+
+    get new_admin_finance_transaction_path(finance_unit_id: finance_units(:main).id, transaction_type: "income",
+                                           amount: "12500", description: "Christmas lights", transaction_date: "2026-12-06",
+                                           payment_location: "bank")
+    assert_select "input[name='finance_transaction[amount]'][value='12500']"
+    assert_select "input[name='finance_transaction[description]'][value='Christmas lights']"
+    assert_select "input[name='finance_transaction[transaction_date]'][value='2026-12-06']"
+    assert_select "select[name='finance_transaction[payment_location]'] option[selected][value=bank]"
+
+    get new_admin_finance_transaction_path(finance_unit_id: finance_units(:main).id, amount: "abc", transaction_date: "nope", payment_location: "safe")
+    assert_select "input[name='finance_transaction[amount]']:not([value])"
+    assert_select "input[name='finance_transaction[transaction_date]'][value='#{Date.current.iso8601}']"
+  end
+
   test "ledger search finds an amount, typed with or without commas and yen" do
     sign_in(users(:one))
     category = FinanceCategory.create!(name: "Amount Search", category_type: "expense", finance_unit: finance_units(:main))

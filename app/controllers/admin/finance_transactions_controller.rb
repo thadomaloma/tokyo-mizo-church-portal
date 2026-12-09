@@ -28,14 +28,19 @@ module Admin
     end
 
 
+    # Switching between Income, Expense and Transfer carries the amount, date,
+    # note and account typed so far (see transaction_type_controller.js).
     def new
       transaction_type = params[:transaction_type].presence_in(FinanceTransaction.transaction_types.keys) || "expense"
+      payment_location = params[:payment_location].presence_in(FinanceTransaction::LOCATIONS) || "cash"
       @finance_transaction = FinanceTransaction.new(
         transaction_type: transaction_type,
-        transaction_date: Date.current,
+        amount: params[:amount].to_s.delete(",").then { |amount| amount.to_i if amount.match?(/\A\d+\z/) },
+        transaction_date: parse_date(params[:transaction_date]) || Date.current,
+        description: params[:description].presence&.first(500),
         finance_unit: @finance_unit,
-        payment_location: "cash",
-        transfer_to_location: ("bank" if transaction_type == "transfer")
+        payment_location: payment_location,
+        transfer_to_location: (FinanceTransaction::LOCATIONS.find { |location| location != payment_location } if transaction_type == "transfer")
       )
 
       load_categories

@@ -6,7 +6,7 @@
   type_labels = { "income" => "Income", "expense" => "Expense", "transfer" => "Transfer" }
 %>
 
-<%= form_with model: [:admin, finance_transaction], class: "card max-w-2xl" do |form| %>
+<%= form_with model: [:admin, finance_transaction], class: "card max-w-2xl", data: { controller: "transaction-type" } do |form| %>
   <%= form.hidden_field :transaction_type, value: transaction_type %>
   <%= form.hidden_field :finance_unit_id, value: @finance_unit.id %>
 
@@ -15,7 +15,7 @@
       <nav class="segmented" aria-label="Transaction type">
         <% tabs.each do |value, label, icon| %>
           <%= link_to new_admin_finance_transaction_path(finance_unit_id: @finance_unit.id, transaction_type: value),
-              aria: { current: (value == transaction_type ? "page" : nil) } do %>
+              aria: { current: (value == transaction_type ? "page" : nil) }, data: { action: "transaction-type#switch" } do %>
             <%= heroicon icon, variant: :outline, options: { class: "h-5 w-5" } %><%= label %>
           <% end %>
         <% end %>
