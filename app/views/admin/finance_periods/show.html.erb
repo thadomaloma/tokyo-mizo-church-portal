@@ -104,6 +104,9 @@
         </section>
       <% end %>
 
+      <%= render "balance_checks", period: period, checks: @balance_checks, balances: @closing_accounts,
+          editable: can_manage_finance? && !closed %>
+
       <% if can_manage_finance? %>
         <section class="card card-pad">
           <% if closed %>
@@ -119,6 +122,11 @@
           <% else %>
             <h2 class="card-title">Close the month</h2>
             <p class="card-note mt-1">When the report is correct, close the month. Its transactions are then locked.</p>
+            <% if @closing_warnings.any? %>
+              <ul class="notice notice-warn mt-3 list-inside list-disc text-sm" data-closing-warnings>
+                <% @closing_warnings.each do |warning| %><li><%= warning %></li><% end %>
+              </ul>
+            <% end %>
             <%= button_to admin_finance_period_closure_path(period.year, period.month, finance_unit_id: @finance_unit.id), method: :post,
                 form: { data: { turbo_confirm: "Close #{period.label}?" } }, class: "btn btn-primary mt-4 w-full",
                 disabled: @closing_issues.any? do %>

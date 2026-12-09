@@ -53,6 +53,10 @@ Version 2.2 · Built with Ruby on Rails 8 and SQLite · Developed by Maloma Thad
 
 * Monthly statement with opening and closing balances. Closing a month locks
   its entries until someone who manages the unit reopens it.
+* Month-end account check: enter the bank statement's closing balance and
+  the cash counted; the monthly report says whether each matches the app,
+  or by how much it differs and what that may mean. An account not checked,
+  or one that differs, is pointed out before closing (it doesn't stop it).
 * Reports for any range of months: by category, by month, tithe and offering.
   Download as PDF or Excel. Admins can also report on all units together.
 * Yearly report (PDF) for the year-end meeting: opening and closing balance,

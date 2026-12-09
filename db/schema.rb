@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_090000) do
   create_table "app_errors", force: :cascade do |t|
     t.datetime "acknowledged_at"
     t.datetime "created_at", null: false
@@ -58,6 +58,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
     t.index ["created_at"], name: "index_audits_on_created_at"
     t.index ["request_uuid"], name: "index_audits_on_request_uuid"
     t.index ["user_id", "user_type"], name: "user_index"
+  end
+
+  create_table "balance_checks", force: :cascade do |t|
+    t.integer "actual_balance", null: false
+    t.datetime "created_at", null: false
+    t.integer "finance_unit_id", null: false
+    t.string "location", null: false
+    t.integer "month", null: false
+    t.string "note"
+    t.integer "recorded_by_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "year", null: false
+    t.index ["finance_unit_id", "year", "month", "location"], name: "index_balance_checks_on_unit_month_location", unique: true
+    t.index ["finance_unit_id"], name: "index_balance_checks_on_finance_unit_id"
+    t.index ["recorded_by_id"], name: "index_balance_checks_on_recorded_by_id"
   end
 
   create_table "finance_budget_lines", force: :cascade do |t|
@@ -344,6 +359,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_140000) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
   end
 
+  add_foreign_key "balance_checks", "finance_units"
+  add_foreign_key "balance_checks", "users", column: "recorded_by_id"
   add_foreign_key "finance_budget_lines", "finance_budgets"
   add_foreign_key "finance_budget_lines", "finance_categories"
   add_foreign_key "finance_budgets", "finance_units"

@@ -55,6 +55,8 @@ Rails.application.routes.draw do
     scope "finance_periods/:year/:month", constraints: { year: /\d{4}/, month: /\d{1,2}/ } do
       get "/", to: "finance_periods#show", as: :finance_period
       resource :closure, only: %i[create destroy], module: :finance_periods, as: :finance_period_closure
+      resources :balance_checks, only: %i[create destroy], module: :finance_periods, param: :location,
+                                 constraints: { location: /cash|bank/ }, as: :finance_period_balance_checks
     end
     resources :finance_units, only: %i[index new create edit update] do
       resources :finance_unit_memberships, only: %i[create destroy]

@@ -41,6 +41,24 @@ class FinancePeriod < ApplicationRecord
     missing_vouchers.positive? ? [ "#{missing_vouchers} expense transaction(s) have no voucher number." ] : []
   end
 
+  # Things worth a look before closing, which don't stop it: an account not
+  # checked against the bank statement or a cash count, or one that differs.
+  # `checks` is BalanceCheck.for_month; `balances` the app's month-end
+  # balances by account.
+  def closing_warnings(checks, balances)
+    FinanceTransaction::LOCATIONS.filter_map do |location|
+      label = finance_unit.account_label(location)
+      check = checks[location]
+      if check.nil?
+        next if balances[location].to_i.zero? && !transactions.where(payment_location: location).or(transactions.where(transfer_to_location: location)).exists?
+
+        "#{label} has not been checked against #{location == "bank" ? "the bank statement" : "a cash count"}."
+      elsif (difference = check.difference(balances[location].to_i)).nonzero?
+        "#{label} differs from #{location == "bank" ? "the statement" : "the count"} by ¥#{difference.abs.to_fs(:delimited)}."
+      end
+    end
+  end
+
   def close!(user)
     update!(status: :closed, closed_at: Time.current, closed_by: user)
   end

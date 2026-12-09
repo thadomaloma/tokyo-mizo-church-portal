@@ -20,6 +20,8 @@ module Admin
       @expense_by_category = category_totals(@transactions.expense)
       @budget_progress = BudgetProgress.new(@finance_unit, period.year)
       @closing_issues = period.closing_issues
+      @balance_checks = BalanceCheck.for_month(@finance_unit, period.year, period.month)
+      @closing_warnings = period.closing_warnings(@balance_checks, @closing_accounts)
     end
 
     private

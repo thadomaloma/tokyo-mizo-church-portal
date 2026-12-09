@@ -1,0 +1,67 @@
+<%#
+  Month-end check of each account against the real world: the bank
+  statement's closing balance and the cash counted. Locals: period,
+  checks (BalanceCheck.for_month), balances (app balances by account),
+  editable (manager and the month is open).
+%>
+<section class="card overflow-hidden" aria-labelledby="balance-checks-title" data-balance-checks>
+  <div class="card-head">
+    <div>
+      <h2 id="balance-checks-title" class="card-title">Check the accounts</h2>
+      <p class="card-note">Compare with the bank statement and a cash count at <%= period.end_date.strftime("%-d %b") %>.</p>
+    </div>
+  </div>
+  <ul class="row-list">
+    <% FinanceTransaction::LOCATIONS.reverse_each do |location| %>
+      <% check = checks[location] %>
+      <% expected = balances[location].to_i %>
+      <% difference = check&.difference(expected) %>
+      <li class="space-y-2 px-5 py-4 sm:px-6" data-balance-check="<%= location %>">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <p class="font-medium text-[var(--ink)]"><%= @finance_unit.account_label(location) %></p>
+          <% if check.nil? %>
+            <span class="chip chip-muted !py-0">Not checked</span>
+          <% elsif difference.zero? %>
+            <span class="chip chip-in !py-0"><%= heroicon "check", variant: :outline, options: { class: "h-3.5 w-3.5" } %> Matches</span>
+          <% else %>
+            <span class="chip chip-out !py-0">Differs by <%= yen(difference.abs) %></span>
+          <% end %>
+        </div>
+        <dl class="grid grid-cols-2 gap-2 text-sm">
+          <div><dt class="text-[var(--ink-muted)]">In the app</dt><dd class="money font-medium text-[var(--ink)]"><%= money(expected) %></dd></div>
+          <div>
+            <dt class="text-[var(--ink-muted)]"><%= location == "bank" ? "Statement" : "Counted" %></dt>
+            <dd class="money font-medium text-[var(--ink)]"><%= check ? money(check.actual_balance) : "—" %></dd>
+          </div>
+        </dl>
+        <% if check && difference.nonzero? %>
+          <p class="text-sm text-[var(--ink-muted)]">
+            <%= difference.positive? ? "There is more than the app shows: an income or transfer may not be entered yet." :
+                                       "There is less than the app shows: an expense, bank fee or transfer may not be entered yet." %>
+          </p>
+        <% end %>
+        <% if check&.note %><p class="text-sm text-[var(--ink-soft)]"><%= check.note %></p><% end %>
+        <% if check %>
+          <p class="text-xs text-[var(--ink-muted)]">Checked by <%= check.recorded_by.name %>, <%= check.updated_at.in_time_zone.strftime("%-d %b %Y") %></p>
+        <% end %>
+        <% if editable %>
+          <details <%= "open" if check.nil? %>>
+            <summary class="link inline-flex cursor-pointer list-none text-[13px]"><%= check ? "Correct it" : (location == "bank" ? "Enter the statement balance" : "Enter the cash count") %></summary>
+            <%= form_with url: admin_finance_period_balance_checks_path(period.year, period.month, finance_unit_id: @finance_unit.id), method: :post,
+                class: "mt-2 space-y-2" do |form| %>
+              <%= hidden_field_tag :location, location, id: nil %>
+              <div class="flex gap-2">
+                <%= label_tag "actual_balance_#{location}", (location == "bank" ? "Statement balance (¥)" : "Cash counted (¥)"), class: "sr-only" %>
+                <%= number_field_tag :actual_balance, check&.actual_balance, id: "actual_balance_#{location}", min: 0, step: 1, inputmode: "numeric",
+                    required: true, placeholder: (location == "bank" ? "Statement balance" : "Cash counted"), class: "input input-money flex-1" %>
+                <%= form.submit "Save", class: "btn btn-primary btn-sm self-center" %>
+              </div>
+              <%= text_field_tag :note, check&.note, id: "note_#{location}", maxlength: 200, placeholder: "Note (optional)",
+                  class: "input !min-h-9 !py-1.5 text-sm", aria: { label: "Note" } %>
+            <% end %>
+          </details>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>
