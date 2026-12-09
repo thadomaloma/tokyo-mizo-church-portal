@@ -67,14 +67,21 @@ class ReceiptsTest < ActionDispatch::IntegrationTest
   test "adding a receipt to a closed month says so, and stores nothing" do
     entry = expense
     FinancePeriod.create!(finance_unit: @unit, year: entry.transaction_date.year, month: entry.transaction_date.month, status: :closed)
-    stored = Dir.glob(Rails.root.join("storage/test/receipts/**/*.pdf")).size
+    stored = []
+    spy = Object.new
+    spy.define_singleton_method(:put) { |key, *| stored << key }
+    original = Receipt.method(:storage)
+    Receipt.define_singleton_method(:storage) { spy }
 
     post admin_finance_transaction_receipts_path(entry), params: { receipts: [ upload(PDF, "late.pdf", "application/pdf") ] }
+    assert_raises(ActiveRecord::RecordInvalid) { Receipt.attach!(entry, upload(PDF, "late.pdf", "application/pdf"), uploaded_by: users(:one)) }
 
     assert_redirected_to edit_admin_finance_transaction_path(entry)
     assert_match(/is closed, so receipts can't be added/, flash[:alert])
     assert_equal 0, Receipt.count
-    assert_equal stored, Dir.glob(Rails.root.join("storage/test/receipts/**/*.pdf")).size
+    assert_empty stored, "nothing is sent to the store for a closed month"
+  ensure
+    Receipt.define_singleton_method(:storage, original) if original
   end
 
   test "a receipt is sent so the browser can't run anything inside it" do
